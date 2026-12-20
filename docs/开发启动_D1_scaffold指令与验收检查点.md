@@ -5,7 +5,7 @@
 | 日期 | 2026-12-20 |
 | 依据 | `docs/PRD_v1.1_范围冻结版.md`（已签字）、`docs/P0任务清单_v1.0.md`（44 项）、`docs/项目指令定稿_v1.0.md`、`docs/测试保障方案_v1.0.md` |
 | 当前路线 | 方案 A：微信小程序原生 + WorkBuddy 云服务（托管 PostgreSQL + 存储 + 登录） |
-| 一句话状态 | 骨架与规则层已就绪；**开发者工具已接通**（v0.3.16 / 已登录 / 工程编译通过）、**AppID 已写入** `wx7f4cf718beb0cea0`、git 基线 `v0.1.0-baseline` 已提交；**用户决定暂不开通云服务** → D1 暂缓，待选定恢复路线（见 1.5） |
+| 一句话状态 | **云服务已于 22:55 开通（`wbapp_e8Y1cNYFIW2bMmazzX7PAl`），D1 基座主体已落地**：10 表 + 9 条 RLS + 13 函数、`utils/cloud.js`、隐私弹窗/隐私页/首页/埋点，SQL 事务测试与模拟器验证通过；**唯一阻塞：`wx7f4cf718beb0cea0` 未绑定到 WorkBuddy 应用 → 登录 403 `access_denied`**（见 1.6、2、4） |
 
 ---
 
@@ -60,15 +60,25 @@
   - **B 先做页面层**：页面/交互 + `services/` 接口按 PRD 先写，服务适配器留空并显式报"云服务未接入"，云端开通后只补适配器；可先在模拟器看静态页面，真机联调仍需云。
   - **C 改方案 B（微信云开发）**：不依赖 WorkBuddy 云服务，但需重写数据层设计（云函数/云数据库/安全规则）并需在微信侧开通云开发环境。
 
+### 1.6 2026-12-20 22:55~23:10 云服务开通 + D1 基座落地（D10）
+
+- **云服务**：用户确认后激活成功 → 应用「家庭聚餐点单」`wbapp_e8Y1cNYFIW2bMmazzX7PAl`（`activated: true`、`lifecycleState: active`、`billingStatus: normal`）；`endpoint = https://mp-api.app.workbuddy.host`、`publishableKey` 写入 `miniprogram/utils/cloud-config.js`（仅公开值，服务端密钥未落仓库/日志）。`inspect` 另显示 LLM 默认开启（`accessMode: anonymous` / `followMode: authenticated`）——本项目 P0 不使用 LLM，未做任何改动。
+- **依赖与构建**：`miniprogram/package.json` 增 `@tencent-ai/workbuddy-cloud-sdk: dev` → 实装 `0.1.4-dev.7a7e653.202612091055`；`build_npm` 生成 `miniprogram_npm/.../miniprogram.js`（171206 B，含 `createMiniProgramWorkBuddyCloud`）；`utils/cloud.js` 单例（`createMiniProgramWorkBuddyCloud` + `createDiagnosticWx(wx)`），页面不直接调 fetch。
+- **数据层（详见 `docs/D1_数据层与权限映射.md`）**：10 张表（PRD 9 张 + `analytics_events`）、9 条 RLS SELECT 策略、13 个函数（辅助判定 5 + 业务 RPC 7 + 内部 `gen_invite_code`）；`authenticated` 对 9 张业务表**仅 SELECT**，无任何 INSERT/UPDATE/DELETE 授权；写操作只能走 SECURITY DEFINER RPC（`app_login`、`submit_order`、`generate_shopping_list`、`delete_meal`、`restore_meal`、`delete_account`、`track_event`）。
+- **测试（SQL 事务级，DO 块内切角色 + `request.jwt.claims`，结尾回滚，库内净增 0 行）**：访客读/写被拒、跨家庭读不可见 + `FAMILY_MISMATCH`、成员调管理 RPC → `FORBIDDEN`、前端直写敏感表 → `42501`；首单锁菜单 `menu_locked=true`、重复 upsert 不增行、`closed/archived` → `MEAL_LOCKED`、数量 0/21 → `INVALID_QUANTITY`、不在菜单 → `DISH_NOT_IN_MENU`；采购折算（五花肉 1250g / 鸡蛋 1 个 / 盐 适量 NULL / 蒜 4 个）与重生成保护（手改/勾选/已删/手动项保留、无需求未保护项移除）；`closed` 重新生成 → `MEAL_LOCKED`、`open` 重新生成成功；软删 7 天内恢复、超期 `RESTORE_EXPIRED` 物理清理；注销规则（Owner → `TRANSFER_OWNER_FIRST`，成员 → 清资料退出家庭）；埋点匿名/登录写入、非法事件名拒绝、超大 props 归一 `{}`。
+- **模拟器（v2.02.2612010 / 基础库 3.18.2）**：首启隐私弹窗 →「同意并继续」→ `privacy_agree`、`login_fail` 落库（`user_id NULL`）；「不同意」→ 不发起登录、无新埋点、停留在阻断页；登录 `wx.login → signInWithWechat` → **403 `access_denied「小程序未授权给 WorkBuddy」`** → 页面进入「登录失败 / 重试登录」态（符合 PRD 5.7 未登录分支）。截图：`.workbuddy/sim_d1_consent.jpg`、`sim_d1_login_error.jpg`、`sim_d1_declined.jpg`。
+- **取舍（待复评）**：① `track_event` 对 `anon` 开放（仅 INSERT，`user_id` 归一为 NULL；为满足门禁第 4 条失败埋点可查，见 T-09）② `generate_shopping_list` 仅 `open` 可调用（对齐 PRD 5.1 closed 允许清单）③ `can_view_meal` 按「所属家庭在册成员」判定（对齐 D1 与权限矩阵 #12）④ 受保护采购项与新值同名同单位时保留原项不合并。
+- **当前阻塞与解阻**：① 在 WorkBuddy 打开「家庭聚餐点单」应用卡预览面板 → 右上角「分享」→「绑定已有小程序」→ 小程序管理员微信扫码授权 `wx7f4cf718beb0cea0`；核对云服务管理页「微信登录」开关为开启 → 我重试模拟器登录，完成 D1 剩余验收（登录成功、`getSession` 恢复、`app_login` 建档、家庭列表、头像上传/签名 URL）② 真机/体验版需在微信公众平台把 `https://mp-api.app.workbuddy.host` 加入 request 合法域名（本地 `urlCheck:false` 仅模拟器有效）。
+
 ---
 
 ## 二、D1 开工前你要做的 3 件事
 
-| # | 事项 | 说明 |
+| # | 事项 | 状态与说明 |
 |---|---|---|
-| 1 | **云服务**（方案 A 前提）⏸ 用户暂缓 | 2026-12-20 22:47 用户决定"暂时不开通" → 无 `publicConfig`，D1 暂缓。恢复时回复"开通云服务"并点同意；或改选 B/C 路线（见 1.5） |
-| 2 | **微信开发者工具** ✅ 已接通 | 服务端口已开（22818）、已登录（故中人）、skill v0.3.16 `equal`；`cli open` 打开工程、`simulator_open_page` 编译首页成功 |
-| 3 | **小程序 AppID 与绑定** ✅ AppID 已写入 / ⚠️ 待绑定 | `wx7f4cf718beb0cea0` 已写入 `miniprogram/project.config.json`。真机预览 / 体验版 / 方案 A 微信登录仍需：WorkBuddy 应用卡「分享 → 绑定已有小程序」扫码绑定 + 微信登录开关（云服务开通后再做；不要发 AppSecret） |
+| 1 | **云服务**（方案 A 前提） | ✅ 已开通（2026-12-20 22:55，`wbapp_e8Y1cNYFIW2bMmazzX7PAl`，active / normal），D1 已据此开工并落地主体（见 1.6） |
+| 2 | **微信开发者工具** | ✅ 已接通：服务端口 22818、已登录（故中人）、skill v0.3.16；`cli open`、`simulator_open_page`、`simulator_refresh`、`automation_evaluate`、`automation_element_action`、`simulator_screenshot` 均已实测 |
+| 3 | **小程序 AppID 与绑定** | 🟡 AppID `wx7f4cf718beb0cea0` 已写入；**绑定未完成** → 登录 403 `access_denied`。解阻：应用卡预览面板「分享 → 绑定已有小程序」扫码授权 + 核对微信登录开关；真机/体验版另需配置 request 合法域名 `https://mp-api.app.workbuddy.host`（不要发 AppSecret） |
 
 ---
 
@@ -93,19 +103,19 @@
 
 ---
 
-## 四、D1 验收检查点（全部满足才算 D1 完成）
+## 四、D1 验收检查点（全部满足才算 D1 完成；2026-12-20 23:10 状态）
 
-- [ ] 云服务已激活：`billingStatus` 为 `normal`/`expiring`，`provisionStatus` 为 `assigned`；`publicConfig` 已获取（密钥类信息不落仓库、不进日志）
-- [ ] 9 张表建成，字段与 PRD 第 6 节一致（含唯一索引 `(mealId,userId,dishId)`、`meal_members(mealId,userId)`、`meal_dishes(mealId,dishId)` 等）
-- [ ] 权限矩阵 25 行 → RLS/RPC/约束的逐行对照表已贴出；至少验证 4 条越权：访客读、跨家庭读、member 调 owner 操作、前端直写敏感表——全部被拒
-- [ ] `utils/cloud.js` 单一实例；`endpoint` 来自 `publicConfig`；全局 grep 无 `createWorkBuddyCloud` 硬编码/`fetch('/.cloud/...')` 手写
-- [ ] 隐私协议：首启弹窗；点“不同意”不登录、不进业务；隐私页含注销入口
-- [ ] 登录：`wx.login` → `signInWithWechat` 成功建立会话，`getSession()` 可恢复；失败有明确提示；无 mock / 匿名替代
-- [ ] 埋点：事件函数落地；`login` / `login_fail` 可在后台查到
-- [x] 开发者工具已就绪（CLI v0.3.16 `equal`、已登录、工程可编译）；2026-12-20 已验证 `simulator_open_page --page pages/index/index` 成功
-- [ ] 云服务未开通期间：D1 及其后的落库/登录/越权/并发类项目，结果栏如实写"未验证（云服务未开通）"，不得写通过；规则层单测保持 `node --test tests/unit/*.test.js` 0 失败
-- [ ] 隐私 manifest（首次使用隐私能力时）：`miniprogram/.wbapp_xxx.privacy.json` 已按用到的能力写明
-- [ ] 仓库：`git init` + 首次提交 + tag `v0.1.0-d1`；`tests/unit` 可运行（`node --test tests/unit/*.test.js`）
+- [x] 云服务已激活：`lifecycleState: active` / `billingStatus: normal`；`publicConfig` 已获取，`endpoint = https://mp-api.app.workbuddy.host`；`publishableKey` 属可公开值，随客户端 `utils/cloud-config.js` 入库；服务端密钥 / environment id 未落仓库、未进日志
+- [x] 10 张表建成（PRD 9 张 + `analytics_events`），字段/约束/索引与 PRD 第 6 节一致（含 `orders(meal_id,user_id,dish_id)`、`meal_members(meal_id,user_id)`、`meal_dishes(meal_id,dish_id)` 唯一索引/约束）；明细见 `docs/D1_数据层与权限映射.md`
+- [x] 权限矩阵 25 行 → RLS/RPC/约束逐行对照表已贴出（`docs/D1_数据层与权限映射.md` §5）；SQL 事务级已验证 4 类越权：访客读/写、跨家庭读 + `FAMILY_MISMATCH`、member 调 owner 操作 → `FORBIDDEN`、前端直写敏感表 → `42501`（⚠️ 运行态真实 JWT 复测待登录打通后补）
+- [x] `utils/cloud.js` 单一实例；`endpoint` 来自 `cloud-config.js`（publicConfig 值）；全局无 `createWorkBuddyCloud` 网页版初始化 / 手写 `fetch('/.cloud/...')` / 内联 SDK
+- [x] 隐私协议：首启弹窗；「不同意」不登录、无埋点、不进业务（模拟器实测）；隐私页含注销入口（`delete_account` RPC 对接）
+- [ ] **登录（⛔ 阻塞）**：`wx.login → signInWithWechat` 已接通并进入失败分支，页面正确显示「登录失败 / 重试登录」；**成功路径未验证**——`login-wechat` 返回 403 `access_denied「小程序未授权给 WorkBuddy」`，需先在应用卡「分享 → 绑定已有小程序」扫码绑定 `wx7f4cf718beb0cea0`；无 mock / 匿名替代
+- [x] 埋点：`utils/analytics.js` 统一事件函数；`privacy_agree`、`login_fail`（`errCode: access_denied`）已在 `analytics_events` 查到（匿名阶段 `user_id NULL`）；`login` 成功事件随登录验收补验
+- [x] 开发者工具已就绪（CLI v0.3.16 `equal`、已登录、工程可编译）；已实测 `simulator_refresh` / `automation_evaluate` / `automation_element_action` / `simulator_screenshot` / `get_simulator_console`
+- [x] ~~云服务未开通期间：结果如实写"未验证"~~ → 云服务已开通，不再适用；未验证项已逐条标注（登录成功路径、运行态 JWT 复测、真机）
+- [x] 隐私 manifest：`miniprogram/.wbapp_e8Y1cNYFIW2bMmazzX7PAl.privacy.json` 已按用到的能力（头像昵称 `UserInfo`）写明
+- [ ] 仓库：`v0.1.0-baseline` 已打；**`v0.1.0-d1` tag 待登录验收通过后打**（D1 代码与文档已提交，`tests/unit` 30 通过 / 0 失败 / 11 todo）
 
 ---
 

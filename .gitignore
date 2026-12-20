@@ -11,6 +11,9 @@ miniprogram/.vscode/
 # WorkBuddy 会话与日志（项目记忆仅本地保留）
 .workbuddy/
 
+# WorkBuddy 本机会话 ↔ 云应用绑定标记（含本机绝对路径，不入库）
+.wbapp_*.genie
+
 # 本机临时文件
 *.log
 *.tmp

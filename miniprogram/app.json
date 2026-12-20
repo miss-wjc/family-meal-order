@@ -1,12 +1,13 @@
 {
   "pages": [
-    "pages/index/index"
+    "pages/index/index",
+    "pages/privacy/privacy"
   ],
   "window": {
-    "navigationBarTitleText": "WorkBuddy 小程序",
-    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "家庭聚餐点单",
+    "navigationBarBackgroundColor": "#faf7f2",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f5f7fa",
+    "backgroundColor": "#faf7f2",
     "backgroundTextStyle": "light"
   },
   "style": "v2",

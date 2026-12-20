@@ -1,47 +1,124 @@
 <view class="page">
+  <!-- 启动 / 登录中 -->
+  <view class="state-card" wx:if="{{stage === 'logging'}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在登录…</text>
+    <text class="state-desc">首次使用会静默完成微信登录，不读取你的头像昵称。</text>
+  </view>
+
+  <!-- 登录失败 -->
+  <view class="state-card" wx:elif="{{stage === 'login_error'}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">登录失败</text>
+    <text class="state-desc">{{errorMessage}}</text>
+    <button class="btn-primary state-btn" bindtap="onLoginRetry">重试登录</button>
+  </view>
+
+  <!-- 加载家庭失败 -->
+  <view class="state-card" wx:elif="{{stage === 'error'}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">加载失败</text>
+    <text class="state-desc">{{errorMessage}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetryLoad">重新加载</button>
+  </view>
+
+  <!-- 拒绝隐私协议后的阻断页（不登录、不进业务） -->
+  <view class="state-card" wx:elif="{{stage === 'consent' && !consentOpen}}">
+    <text class="state-title">需要同意隐私保护指引后才能继续</text>
+    <text class="state-desc">不同意时不会发起登录，也不会收集你的信息。</text>
+    <button class="btn-primary state-btn" bindtap="onReviewPrivacy">重新查看并同意</button>
+    <button class="btn-link state-link" bindtap="openPrivacyPage">查看《隐私保护指引》</button>
+  </view>
+
+  <!-- 首页（P-01） -->
+  <block wx:elif="{{stage === 'home'}}">
     <view class="hero">
-        <text class="eyebrow">WORKBUDDY NATIVE</text>
-        <text class="title">{{title}}</text>
-        <text class="subtitle">{{subtitle}}</text>
+      <text class="eyebrow">家庭聚餐 · 点单与备菜</text>
+      <text class="title-lg">今天吃点什么？</text>
+      <text class="subtitle">点菜收集、采购汇总、烹饪步骤，一家人一起搞定。</text>
     </view>
 
-    <view class="state-card" wx:if="{{viewState === 'loading'}}">
-        <view class="spinner"></view>
-        <text class="state-title">正在加载</text>
-        <text class="state-description">请稍候，内容马上准备好。</text>
-    </view>
-
-    <view class="state-card" wx:elif="{{viewState === 'empty'}}">
-        <text class="state-icon">○</text>
-        <text class="state-title">暂无内容</text>
-        <text class="state-description">完成业务接入后，可在这里展示第一条数据。</text>
-    </view>
-
-    <view class="state-card state-card-error" wx:elif="{{viewState === 'error'}}">
-        <text class="state-icon">!</text>
-        <text class="state-title">加载失败</text>
-        <text class="state-description">请检查网络后重试。</text>
-        <button class="primary-button" bindtap="handleRetry">重新加载</button>
-    </view>
-
-    <view class="content-card" wx:else>
-        <text class="section-title">原生基础工程已就绪</text>
-        <text class="section-description">从稳定模板出发，只需增量实现你的业务页面与交互。</text>
-        <view class="feature-list">
-            <view class="feature-item" wx:for="{{features}}" wx:key="id">
-                <text class="feature-index">{{index + 1}}</text>
-                <text class="feature-text">{{item.text}}</text>
-            </view>
+    <!-- 头像昵称（官方填写能力，可选） -->
+    <view class="card profile-card" wx:if="{{user}}">
+      <view class="profile-top">
+        <button
+          class="avatar-btn"
+          open-type="chooseAvatar"
+          bindchooseavatar="onChooseAvatar"
+          disabled="{{uploadingAvatar}}"
+        >
+          <image
+            wx:if="{{user.avatarDisplayUrl}}"
+            class="avatar-img"
+            src="{{user.avatarDisplayUrl}}"
+            mode="aspectFill"
+          />
+          <text wx:else class="avatar-initial">{{avatarInitial}}</text>
+        </button>
+        <view class="profile-info">
+          <text class="profile-name">{{user.nickname || '还没有设置昵称'}}</text>
+          <text class="profile-hint">{{uploadingAvatar ? '头像上传中…' : '点击头像或填写昵称（可选）'}}</text>
         </view>
+      </view>
+      <view class="nickname-row">
+        <input
+          class="nickname-input"
+          type="nickname"
+          value="{{nicknameDraft}}"
+          maxlength="30"
+          placeholder="点击填写昵称"
+          bindinput="onNicknameInput"
+          bindblur="onNicknameBlur"
+        />
+        <button class="btn-save" bindtap="onSaveProfile" disabled="{{savingProfile}}">
+          {{savingProfile ? '保存中' : '保存'}}
+        </button>
+      </view>
     </view>
 
-    <view class="demo-panel">
-        <text class="demo-title">状态示例</text>
-        <view class="demo-actions">
-            <button class="demo-button" size="mini" data-state="loading" bindtap="switchState">加载</button>
-            <button class="demo-button" size="mini" data-state="empty" bindtap="switchState">空态</button>
-            <button class="demo-button" size="mini" data-state="error" bindtap="switchState">错误</button>
-            <button class="demo-button" size="mini" data-state="ready" bindtap="switchState">内容</button>
+    <!-- 我的家庭 -->
+    <view class="card family-card">
+      <view class="section-head">
+        <text class="title-md">我的家庭</text>
+      </view>
+
+      <view class="empty" wx:if="{{families.length === 0}}">
+        <text class="empty-art">🍲</text>
+        <text class="empty-title">还没有家庭，创建一个开始</text>
+        <text class="empty-desc">创建家庭后，把家人拉进来，一起点菜、备菜。</text>
+        <button class="btn-primary empty-btn" bindtap="onGoCreateFamily">创建家庭</button>
+      </view>
+
+      <view class="family-list" wx:else>
+        <view class="family-item" wx:for="{{families}}" wx:key="id">
+          <view class="family-badge">{{item.name[0]}}</view>
+          <view class="family-meta">
+            <text class="family-name">{{item.name}}</text>
+            <text class="family-sub">家庭</text>
+          </view>
         </view>
+      </view>
     </view>
+
+    <view class="footer-links">
+      <button class="btn-link" bindtap="openPrivacyPage">隐私保护指引 · 关于</button>
+    </view>
+  </block>
+
+  <!-- 首启隐私协议弹窗（F-51） -->
+  <view class="consent-mask" wx:if="{{consentOpen}}">
+    <view class="consent-sheet">
+      <text class="title-md">隐私保护指引</text>
+      <scroll-view class="consent-scroll" scroll-y>
+        <text class="consent-text">欢迎使用「家庭聚餐点单」。我们只收集提供功能所必需的信息：</text>
+        <text class="consent-text">1. 微信登录标识：用于登录并区分你的家庭与点单。</text>
+        <text class="consent-text">2. 昵称与头像（可选填写）：用于在家庭成员列表中展示。</text>
+        <text class="consent-text">3. 你主动填写的聚餐、菜品、点单与采购内容：仅家庭/聚餐成员可见。</text>
+        <text class="consent-text">同意后才会发起登录；不同意不会收集任何信息，但无法使用点单功能。</text>
+        <button class="btn-link consent-link" bindtap="openPrivacyPage">查看完整《隐私保护指引》</button>
+      </scroll-view>
+      <button class="btn-primary consent-btn" bindtap="onAgreePrivacy">同意并继续</button>
+      <button class="btn-secondary consent-btn" bindtap="onDeclinePrivacy">不同意</button>
+    </view>
+  </view>
 </view>

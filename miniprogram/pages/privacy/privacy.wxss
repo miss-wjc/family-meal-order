@@ -1,0 +1,46 @@
+.intro {
+  padding: 16rpx 8rpx 28rpx;
+}
+
+.intro .subtitle {
+  display: block;
+}
+
+.section {
+  margin-bottom: 24rpx;
+}
+
+.item-list {
+  margin-top: 12rpx;
+}
+
+.item {
+  display: block;
+  margin-top: 10rpx;
+  color: #4e535a;
+  font-size: 26rpx;
+  line-height: 1.7;
+}
+
+.item.muted {
+  color: #8a8f96;
+}
+
+.danger-btn {
+  width: 100%;
+  margin-top: 28rpx;
+  background: #ffffff;
+  border: 2rpx solid #c8502a;
+  color: #c8502a;
+}
+
+.danger-btn[disabled] {
+  border-color: #e5c4b7;
+  color: #c9a999;
+  background: #ffffff;
+}
+
+.back-btn {
+  width: 100%;
+  margin-top: 12rpx;
+}

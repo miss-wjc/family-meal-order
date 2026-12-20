@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="intro">
+    <text class="title-lg">隐私保护指引</text>
+    <text class="subtitle">家庭聚餐点单（版本 {{appVersion}}）· 生效日期：2026-12-20</text>
+  </view>
+
+  <view class="card section" wx:for="{{sections}}" wx:key="title">
+    <text class="title-md">{{item.title}}</text>
+    <view class="item-list">
+      <text class="item" wx:for="{{item.items}}" wx:for-item="line" wx:key="*this">· {{line}}</text>
+    </view>
+  </view>
+
+  <view class="card section">
+    <text class="title-md">注销账号</text>
+    <text class="item" wx:if="{{deleted}}">账号已注销，昵称头像已清除，并已退出所有家庭。</text>
+    <block wx:elif="{{loggedIn}}">
+      <text class="item">注销后将清除你的昵称头像，并退出所有家庭；历史点单保留但不再关联你的资料。该操作不可恢复。</text>
+      <button class="btn-primary danger-btn" bindtap="onDeleteAccount" disabled="{{deleting}}">
+        {{deleting ? '正在注销…' : '注销账号'}}
+      </button>
+    </block>
+    <text class="item muted" wx:else>登录后可在这里注销账号。</text>
+  </view>
+
+  <view class="card section">
+    <text class="title-md">关于</text>
+    <text class="item">本小程序仅用于家庭内部聚餐协作，不提供在线支付、外卖或商业化推荐。</text>
+    <text class="item">如对本指引有疑问，可通过家庭群联系组织者。</text>
+  </view>
+
+  <button class="btn-secondary back-btn" bindtap="onBackHome">返回首页</button>
+</view>
