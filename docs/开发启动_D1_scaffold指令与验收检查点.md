@@ -5,7 +5,7 @@
 | 日期 | 2026-12-20 |
 | 依据 | `docs/PRD_v1.1_范围冻结版.md`（已签字）、`docs/P0任务清单_v1.0.md`（44 项）、`docs/项目指令定稿_v1.0.md`、`docs/测试保障方案_v1.0.md` |
 | 当前路线 | 方案 A：微信小程序原生 + WorkBuddy 云服务（托管 PostgreSQL + 存储 + 登录） |
-| 一句话状态 | 骨架已在 `miniprogram/`；规则纯函数层已落地（30 条单测通过 / 11 条需 DB 的 todo）；微信开发者工具已确认安装（`D:\微信web开发者工具`，**服务端口未开**）；**云服务仍未开通**、AppID 待确认；D1 仍被前提卡住（见第二节） |
+| 一句话状态 | 骨架与规则层已就绪；**开发者工具已接通**（v0.3.16 / 已登录 / 工程编译通过）、**AppID 已写入** `wx7f4cf718beb0cea0`、git 基线 `v0.1.0-baseline` 已提交；**用户决定暂不开通云服务** → D1 暂缓，待选定恢复路线（见 1.5） |
 
 ---
 
@@ -47,15 +47,28 @@
 
 - **AppID 与原始ID**：用户提供的 `gh_6ccebcf63608`（小程序疑似原始ID）与 `gh_71c991c811ac`（公众号原始ID）**都不是 AppID**；IDE 新建项目表单里已填过候选 AppID `wx7f4cf718beb0cea0`（路径 `R:\家庭点菜系统`，空目录），待用户确认后写入 `project.config.json`。公众号不能当小程序 AppID 使用。
 
+### 1.5 2026-12-20 22:47 用户确认后的进展（D9）
+
+- 服务端口已由用户打开（`enableServicePort=true`，port 22818），开发者工具已登录（昵称"故中人"）。
+- `wechatide` CLI 已连通：`versionRelation` 由 `agent_behind` 同步内置 skill 到 **v0.3.16** 后为 `equal`；`loginExpired: false`。
+- 工程已在开发者工具打开并验证：`cli.bat open --project .../miniprogram` 成功；`simulator_open_page --page pages/index/index` 返回 `success: true`。
+- **AppID 已确认**：`wx7f4cf718beb0cea0` → 写入 `miniprogram/project.config.json`（`projectname: family-meal-order`）；未写任何 AppSecret。
+- git 基线：`.gitignore` 已建（排除 node_modules、project.private.config.json、.workbuddy 等）；`git init` + 提交 `a0eb768`（33 文件）+ tag **`v0.1.0-baseline`**。
+- ⚠️ **用户明确：云服务暂时不开通** → `publicConfig` 不可用，D1（建表/RLS/RPC/登录/埋点）无法开工；未写任何云依赖代码。
+- 待用户选定恢复路线：
+  - **A 等待**：开通云服务后再开工 D1（零返工，周期顺延）。
+  - **B 先做页面层**：页面/交互 + `services/` 接口按 PRD 先写，服务适配器留空并显式报"云服务未接入"，云端开通后只补适配器；可先在模拟器看静态页面，真机联调仍需云。
+  - **C 改方案 B（微信云开发）**：不依赖 WorkBuddy 云服务，但需重写数据层设计（云函数/云数据库/安全规则）并需在微信侧开通云开发环境。
+
 ---
 
 ## 二、D1 开工前你要做的 3 件事
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 1 | **开通云服务**（方案 A 前提）⚠️ 仍待办 | 告诉我“重新开通云服务”，我在对话里重新调起确认弹窗，你在弹窗里点同意；成功后才有 `publicConfig`，才可建表/写数据层 |
-| 2 | **微信开发者工具** ✅ 路径已确认 | 已确认 `D:\微信web开发者工具`（v2.02.2612010）。还差一步：在 IDE「设置 → 安全设置」打开**服务端口**（本地设置 `enableServicePort=false`），并登录开发者工具账号，我才能用 CLI 读取 AppID 列表与打开工程 |
-| 3 | **小程序 AppID 与绑定** ⚠️ 待确认 | 给出的 `gh_...` 是原始ID不是 AppID；请确认 `wx7f4cf718beb0cea0` 是否为该小程序 AppID（回复确认即可写入 `project.config.json`）。真机预览 / 体验版 / 方案 A 微信登录还需：WorkBuddy 应用卡「分享 → 绑定已有小程序」扫码绑定 + 微信登录开关（不要发 AppSecret） |
+| 1 | **云服务**（方案 A 前提）⏸ 用户暂缓 | 2026-12-20 22:47 用户决定"暂时不开通" → 无 `publicConfig`，D1 暂缓。恢复时回复"开通云服务"并点同意；或改选 B/C 路线（见 1.5） |
+| 2 | **微信开发者工具** ✅ 已接通 | 服务端口已开（22818）、已登录（故中人）、skill v0.3.16 `equal`；`cli open` 打开工程、`simulator_open_page` 编译首页成功 |
+| 3 | **小程序 AppID 与绑定** ✅ AppID 已写入 / ⚠️ 待绑定 | `wx7f4cf718beb0cea0` 已写入 `miniprogram/project.config.json`。真机预览 / 体验版 / 方案 A 微信登录仍需：WorkBuddy 应用卡「分享 → 绑定已有小程序」扫码绑定 + 微信登录开关（云服务开通后再做；不要发 AppSecret） |
 
 ---
 
@@ -89,7 +102,8 @@
 - [ ] 隐私协议：首启弹窗；点“不同意”不登录、不进业务；隐私页含注销入口
 - [ ] 登录：`wx.login` → `signInWithWechat` 成功建立会话，`getSession()` 可恢复；失败有明确提示；无 mock / 匿名替代
 - [ ] 埋点：事件函数落地；`login` / `login_fail` 可在后台查到
-- [ ] 微信开发者工具未就绪（服务端口未开启 / 未登录）期间：凡需模拟器/真机验证的项目，结果栏如实写“未验证（工具未就绪）”，不得写通过；规则层单测保持 `node --test tests/unit/*.test.js` 0 失败
+- [x] 开发者工具已就绪（CLI v0.3.16 `equal`、已登录、工程可编译）；2026-12-20 已验证 `simulator_open_page --page pages/index/index` 成功
+- [ ] 云服务未开通期间：D1 及其后的落库/登录/越权/并发类项目，结果栏如实写"未验证（云服务未开通）"，不得写通过；规则层单测保持 `node --test tests/unit/*.test.js` 0 失败
 - [ ] 隐私 manifest（首次使用隐私能力时）：`miniprogram/.wbapp_xxx.privacy.json` 已按用到的能力写明
 - [ ] 仓库：`git init` + 首次提交 + tag `v0.1.0-d1`；`tests/unit` 可运行（`node --test tests/unit/*.test.js`）
 

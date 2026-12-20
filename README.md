@@ -8,10 +8,11 @@
 |---|---|
 | 范围 | PRD v1.1 已冻结、已签字。逐行核对：**P0 = 44 项 / P1 = 10 项**（原文“40 项 / 80%”少计 4 项，见 `docs/项目档案.md` E-01；清单未变） |
 | 后端路线 | **方案 A：WorkBuddy 云服务**（托管 PostgreSQL + 文件存储 + 登录），用户已确认 |
-| 云环境 | ⚠️ **未开通**：开通确认弹窗被取消（`declinedByUser: true`），尚无 `publicConfig`，未写任何云数据层代码 |
+| 云环境 | ⏸ **暂不开通**（用户 2026-12-20 22:47 决定）：尚无 `publicConfig`，未写任何云数据层代码；D1 暂缓 |
 | 小程序骨架 | ✅ `miniprogram/` 已按内置模板 `workbuddy-native-basic@1.0.0` 展开，9 个文件 sha256 与 manifest 全部一致（展开过程见下） |
-| 微信开发者工具 | ✅ 已确认安装：`D:\微信web开发者工具`（v2.02.2612010）；⚠️ 服务端口未开启（`enableServicePort=false`），CLI 暂不可连 |
-| 小程序 AppID | ⚠️ 待确认：`project.config.json` 仍是 `touristappid`；用户给出的 `gh_...` 是原始ID不是 AppID；IDE 新建表单里填过候选 `wx7f4cf718beb0cea0`（待确认） |
+| 微信开发者工具 | ✅ 已接通：`D:\微信web开发者工具`（v2.02.2612010），服务端口开（22818），已登录，skill v0.3.16；`cli open` 与 `simulator_open_page` 编译首页成功 |
+| 小程序 AppID | ✅ 已确认并写入 `miniprogram/project.config.json`：`wx7f4cf718beb0cea0`（projectname `family-meal-order`）；云服务开通后再在应用卡绑定 |
+| 版本基线 | ✅ git 已初始化，提交 `a0eb768` + tag **`v0.1.0-baseline`**（33 文件；`.gitignore` 排除 node_modules / project.private.config.json / .workbuddy） |
 | 规则纯函数层 | ✅ `miniprogram/utils/rules/`（采购折算 / 状态机 / 快照 / 权限矩阵）：`node --test tests/unit/*.test.js` → **30 通过 / 0 失败 / 11 todo**（todo 为服务端越权 10 条 + 并发 1 条，待云环境集成验证） |
 | 测试 / 上线方案 | ✅ 已出：`docs/测试保障方案_v1.0.md`、`docs/上线发布方案_v1.1_体验版优先.md` |
 
@@ -44,12 +45,13 @@
 └─ README.md
 ```
 
-## 怎么继续（D1）
+## 怎么继续（云服务恢复后 D1）
 
-1. **开通云服务**（方案 A 的前提）：在 WorkBuddy 云服务确认弹窗点同意，或在对话里要求重新发起开通；开通成功后才可建表、写数据层。当前不放行任何“看起来能跑”的本地假数据版本。
+1. **开通云服务**（方案 A 的前提）：当前用户决定暂缓。恢复时在对话里说"开通云服务"，在弹窗里点同意；开通成功后才可建表、写数据层。当前不放行任何"看起来能跑"的本地假数据版本。
 2. **读两份额外文档**：`docs/项目指令定稿_v1.0.md`（含可直接粘贴的项目指令）与 `docs/开发启动_D1_scaffold指令与验收检查点.md`（D1 开工指令与检查点）。
 3. **打开新会话开工**：按 `docs/P0任务清单_v1.0.md` 的 S0 阶段（F-51 / F-01 / F-50 / F-53 + 数据层）开始。
 4. **纯函数单测**：`node --test tests/unit/*.test.js`（规则层已落地：30 通过 / 0 失败 / 11 todo；todo 为 10 条 TC-SEC 服务端越权 + TC-MEAL-010 并发，待云环境集成验证）。
+5. **本地验证工程**：`D:/微信web开发者工具/wechatide.cmd -c WorkBuddy simulator_open_page --project "P:/Program Files/2026-12-20-21-05-10/miniprogram" --page pages/index/index`。
 
 ## 骨架展开说明（环境偏差记录）
 
