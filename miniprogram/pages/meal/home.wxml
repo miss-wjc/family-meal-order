@@ -1,0 +1,130 @@
+<view class="page">
+  <view class="state-card" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载聚餐…</text>
+  </view>
+
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" wx:if="{{errorRetryable}}" bindtap="onRetry">重新加载</button>
+    <button class="btn-primary state-btn" wx:else bindtap="onGoHome">回首页</button>
+    <button class="btn-link state-link" wx:if="{{errorRetryable}}" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <block wx:elif="{{meal}}">
+    <!-- 聚餐概要 -->
+    <view class="page-hero">
+      <text class="eyebrow">{{familyName}}</text>
+      <view class="hero-row">
+        <text class="page-title">{{meal.title}}</text>
+        <text class="badge badge-{{meal.statusInfo.tone}}">{{meal.statusInfo.label}}</text>
+      </view>
+      <text class="page-desc">{{meal.mealTimeText}} · 预计 {{meal.peopleCount}} 人</text>
+      <text class="page-desc">发起人 {{meal.ownerName || '未设置昵称'}} · 已加入 {{memberCount}} 人</text>
+    </view>
+
+    <view class="notice-bar" wx:if="{{readOnlyText}}">{{readOnlyText}}</view>
+
+    <view class="card mt24" wx:if="{{meal.note}}">
+      <text class="section-title">备注</text>
+      <text class="card-sub">{{meal.note}}</text>
+    </view>
+
+    <!-- 聚餐邀请（仅 open 可分享） -->
+    <view class="card mt24" wx:if="{{flags.canShare}}">
+      <view class="section-head">
+        <text class="section-title">聚餐邀请</text>
+        <button
+          class="link-btn"
+          wx:if="{{flags.canResetCode}}"
+          bindtap="onResetInvite"
+          disabled="{{acting}}"
+        >重置邀请码</button>
+      </view>
+      <text class="card-sub">把聚餐卡分享给家人或朋友，对方打开确认后即可加入这场聚餐。</text>
+      <view class="invite-code-row">
+        <text class="invite-label">当前邀请码</text>
+        <text class="code-chip">{{meal.inviteCode}}</text>
+      </view>
+      <button class="btn-primary mt24" open-type="share">分享聚餐卡邀请加入</button>
+    </view>
+
+    <!-- 管理操作（仅发起人 / 家庭 Owner） -->
+    <view class="card mt24" wx:if="{{isManager}}">
+      <view class="section-head">
+        <text class="section-title">聚餐管理</text>
+        <text class="section-count">{{viewer.isMealOwner ? '我是发起人' : '家庭 Owner'}}</text>
+      </view>
+
+      <block wx:if="{{flags.canClose}}">
+        <view class="btn-row mt24">
+          <button class="btn-secondary btn-grow" wx:if="{{flags.canEdit}}" bindtap="onGoEdit">编辑信息</button>
+          <button class="btn-primary btn-grow" bindtap="onCloseMeal" disabled="{{acting}}">结束点单</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{flags.canReopen}}">
+        <view class="btn-row mt24">
+          <button class="btn-primary btn-grow" bindtap="onReopenMeal" disabled="{{acting}}">重新开放点单</button>
+          <button class="btn-secondary btn-grow" bindtap="onArchiveMeal" disabled="{{acting}}">归档聚餐</button>
+        </view>
+      </block>
+
+      <text class="muted-text mt16" wx:elif="{{meal.status === 'archived'}}">聚餐已归档，仅可查看，不能重新开放点单。</text>
+      <text class="muted-text mt16" wx:else>聚餐已结束，仅可查看；未归档前可重新开放点单或归档。</text>
+    </view>
+
+    <!-- 聚餐成员（F-08） -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">聚餐成员</text>
+        <text class="section-count">{{memberCount}} 人</text>
+      </view>
+
+      <view class="member-block" wx:for="{{members}}" wx:key="userId">
+        <view class="list-row">
+          <view class="avatar-circle">{{item.initial}}</view>
+          <view class="row-main">
+            <view class="row-title">
+              <text class="row-title-text">{{item.displayName}}</text>
+              <text class="badge badge-owner" wx:if="{{item.isMealOwner}}">发起人</text>
+              <text class="badge badge-me" wx:if="{{item.isSelf}}">我</text>
+            </view>
+            <text class="row-sub">{{item.joinedText}}</text>
+          </view>
+        </view>
+        <view class="member-ops" wx:if="{{flags.canManageMembers && !item.isMealOwner && !item.isSelf}}">
+          <button
+            class="btn-sm btn-sm-ghost"
+            data-id="{{item.userId}}"
+            data-name="{{item.displayName}}"
+            bindtap="onTransferOwner"
+            disabled="{{acting}}"
+          >转让发起人</button>
+          <button
+            class="btn-sm btn-sm-danger"
+            data-id="{{item.userId}}"
+            data-name="{{item.displayName}}"
+            bindtap="onRemoveMember"
+            disabled="{{acting}}"
+          >移除</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 本餐菜单（S3 开放） -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">本餐菜单</text>
+      </view>
+      <view class="empty-tip">还没有选菜。从家庭菜品库选菜加入菜单、点单与汇总将在下一阶段开放。</view>
+    </view>
+
+    <view class="footer-zone">
+      <button class="btn-danger" wx:if="{{flags.canDelete}}" bindtap="onDeleteMeal" disabled="{{acting}}">删除聚餐</button>
+      <button class="btn-secondary mt16" bindtap="onGoFamily">返回家庭主页</button>
+    </view>
+  </block>
+</view>

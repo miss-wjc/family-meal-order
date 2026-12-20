@@ -90,13 +90,22 @@
       </view>
 
       <view class="family-list" wx:else>
-        <view class="family-item" wx:for="{{families}}" wx:key="id">
-          <view class="family-badge">{{item.name[0]}}</view>
+        <view
+          class="family-item"
+          wx:for="{{families}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onOpenFamily"
+          hover-class="row-hover"
+        >
+          <view class="family-badge">{{item.initial}}</view>
           <view class="family-meta">
             <text class="family-name">{{item.name}}</text>
-            <text class="family-sub">家庭</text>
+            <text class="family-sub">点击进入家庭</text>
           </view>
+          <text class="family-arrow">›</text>
         </view>
+        <button class="btn-secondary empty-btn mt24" bindtap="onGoCreateFamily">再创建一个家庭</button>
       </view>
     </view>
 

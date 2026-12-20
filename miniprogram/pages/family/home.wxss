@@ -1,0 +1,15 @@
+.invite-code-row {
+  display: flex;
+  align-items: center;
+  margin-top: 20rpx;
+}
+
+.invite-label {
+  margin-right: 16rpx;
+  color: #8a8f96;
+  font-size: 24rpx;
+}
+
+.notice-bar {
+  margin-bottom: 8rpx;
+}

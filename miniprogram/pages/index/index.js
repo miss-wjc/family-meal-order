@@ -1,5 +1,6 @@
 const { cloud } = require('../../utils/cloud');
 const { track } = require('../../utils/analytics');
+const { rpc } = require('../../utils/rpc');
 
 const CONSENT_KEY = 'fm_privacy_consent_v1';
 
@@ -194,15 +195,31 @@ Page({
     }
   },
 
+  onShow() {
+    // 从创建家庭 / 家庭主页返回时刷新“我的家庭”（首次进入由 onLoad 驱动登录，不重复加载）
+    if (this.data.stage === 'home' && this.data.user) {
+      this.loadHome();
+    }
+  },
+
   // ===== 首页数据（P-01）=====
   async loadHome() {
     try {
+      // 先做一次过期聚餐自动归档（替代定时触发器：聚餐时间 +7 天 → archived，PRD 5.1）
+      try {
+        await rpc('sweep_meals', {});
+      } catch (sweepError) {
+        // 归档清理失败不阻断首页
+      }
       const res = await cloud.database
         .from('families')
         .select('id, name, owner_id, invite_code, created_at')
         .order('created_at', { ascending: true });
       if (res.error) throw res.error;
-      this.setData({ stage: 'home', families: res.data || [] });
+      const families = (res.data || []).map((item) =>
+        Object.assign({}, item, { initial: initialOf(item.name) })
+      );
+      this.setData({ stage: 'home', families, errorMessage: '' });
     } catch (error) {
       this.setData({ stage: 'error', errorMessage: '网络不太好，请重试' });
     }
@@ -218,8 +235,13 @@ Page({
   },
 
   onGoCreateFamily() {
-    // 创建家庭（F-02）在 S1 阶段接入；D1 只交付首页空态，不伪造成功。
-    wx.showToast({ title: '创建家庭将在下一阶段开放', icon: 'none' });
+    wx.navigateTo({ url: '/pages/family/create' });
+  },
+
+  onOpenFamily(event) {
+    const familyId = event.currentTarget.dataset.id;
+    if (!familyId) return;
+    wx.navigateTo({ url: '/pages/family/home?familyId=' + familyId });
   },
 
   // ===== 头像昵称（官方填写能力）=====

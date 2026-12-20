@@ -1,6 +1,13 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/family/create",
+    "pages/family/home",
+    "pages/family/members",
+    "pages/meal/create",
+    "pages/meal/edit",
+    "pages/meal/home",
+    "pages/join/join",
     "pages/privacy/privacy"
   ],
   "window": {

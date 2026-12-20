@@ -214,6 +214,17 @@
   border-top: none;
 }
 
+.family-arrow {
+  flex: none;
+  margin-left: auto;
+  color: #b3b7bd;
+  font-size: 36rpx;
+}
+
+.row-hover {
+  opacity: 0.7;
+}
+
 .family-badge {
   display: flex;
   align-items: center;

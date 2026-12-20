@@ -1,0 +1,121 @@
+<view class="page">
+  <!-- 加载中 -->
+  <view class="state-card" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载家庭…</text>
+  </view>
+
+  <!-- 已不在该家庭（被移除 / 已退出） -->
+  <view class="state-card" wx:elif="{{denied}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">你已不在该家庭</text>
+    <text class="state-desc">你可能已被移出或已退出该家庭，无法继续查看家庭内容。</text>
+    <button class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 加载失败 -->
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">加载失败</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 家庭主页（P-03） -->
+  <block wx:elif="{{family}}">
+    <view class="page-hero">
+      <text class="eyebrow">家庭主页</text>
+      <view class="hero-row">
+        <text class="page-title">{{family.name}}</text>
+        <text class="badge badge-owner" wx:if="{{viewer.isOwner}}">我是 Owner</text>
+        <text class="badge badge-default" wx:else>成员</text>
+      </view>
+      <text class="page-desc">家庭成员 {{memberCount}} 人 · Owner {{ownerName || '未设置昵称'}}</text>
+    </view>
+
+    <!-- 家庭邀请 -->
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">家庭邀请</text>
+        <button
+          class="link-btn"
+          wx:if="{{viewer.isOwner}}"
+          bindtap="onResetInvite"
+          disabled="{{resetting}}"
+        >{{resetting ? '重置中…' : '重置邀请码'}}</button>
+      </view>
+      <text class="card-sub">把邀请卡分享给家人，对方打开并确认后即可加入家庭。</text>
+      <view class="invite-code-row">
+        <text class="invite-label">当前邀请码</text>
+        <text class="code-chip">{{family.inviteCode}}</text>
+      </view>
+      <view class="btn-row mt24">
+        <button class="btn-primary btn-grow" open-type="share">分享邀请卡</button>
+        <button class="btn-secondary btn-grow" bindtap="onGoMembers">成员管理</button>
+      </view>
+    </view>
+
+    <!-- 家庭聚餐列表（F-11 历史聚餐列表） -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">聚餐 <text class="section-count">{{meals.length}} 场</text></text>
+        <button class="link-btn" bindtap="onGoCreateMeal">发起新聚餐</button>
+      </view>
+
+      <view class="empty-tip" wx:if="{{meals.length === 0}}">
+        还没有聚餐，发起第一场聚餐，把时间定下来吧。
+      </view>
+      <view class="meal-list" wx:else>
+        <view
+          class="meal-item"
+          wx:for="{{meals}}"
+          wx:key="mealId"
+          data-id="{{item.mealId}}"
+          bindtap="onOpenMeal"
+          hover-class="row-hover"
+        >
+          <view class="meal-item-main">
+            <view class="meal-item-title">
+              <text class="meal-item-name">{{item.title}}</text>
+              <text class="badge badge-{{item.statusInfo.tone}}">{{item.statusInfo.label}}</text>
+            </view>
+            <text class="meal-item-sub">{{item.mealTimeText}} · 预计 {{item.peopleCount}} 人 · {{item.memberCount}} 人已加入 · 发起人 {{item.ownerName}}</text>
+          </view>
+          <text class="meal-arrow">›</text>
+        </view>
+      </view>
+
+      <button class="btn-secondary mt24" wx:if="{{meals.length > 0}}" bindtap="onGoCreateMeal">发起新聚餐</button>
+    </view>
+
+    <!-- 最近删除（7 天内可恢复，F-09） -->
+    <view class="card mt24" wx:if="{{deletedMeals.length > 0}}">
+      <view class="section-head">
+        <text class="section-title">最近删除 <text class="section-count">{{deletedMeals.length}} 场</text></text>
+      </view>
+      <text class="card-sub">删除后 7 天内可恢复，过期将自动清除。</text>
+      <view class="member-block" wx:for="{{deletedMeals}}" wx:key="mealId">
+        <view class="list-row">
+          <view class="row-main">
+            <view class="row-title">
+              <text class="row-title-text">{{item.title}}</text>
+              <text class="badge badge-archived">已删除</text>
+            </view>
+            <text class="row-sub">删除于 {{item.deletedAtText}} · 可恢复到 {{item.restorableUntilText}}</text>
+          </view>
+          <view class="row-actions">
+            <button
+              class="btn-sm btn-sm-ghost"
+              data-id="{{item.mealId}}"
+              bindtap="onRestoreMeal"
+              disabled="{{restoringId === item.mealId}}"
+            >{{restoringId === item.mealId ? '恢复中' : '恢复'}}</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="notice-bar">成员可发起聚餐并分享聚餐卡邀请加入；菜品库与菜单将在后续阶段开放。</view>
+  </block>
+</view>

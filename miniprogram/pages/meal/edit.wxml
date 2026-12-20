@@ -1,0 +1,103 @@
+<view class="page">
+  <view class="state-card" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载聚餐…</text>
+  </view>
+
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <view class="state-card" wx:elif="{{blocked}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{blockedTitle}}</text>
+    <text class="state-desc">{{blockedText}}</text>
+    <button class="btn-primary state-btn" bindtap="onBackMeal">返回聚餐主页</button>
+  </view>
+
+  <block wx:else>
+    <view class="page-hero">
+      <text class="eyebrow">修改聚餐信息</text>
+      <text class="page-title">编辑聚餐</text>
+      <text class="page-desc">仅未锁单（进行中）的聚餐可修改；修改时间后请回群里知会成员。</text>
+    </view>
+
+    <view class="notice-bar">修改聚餐时间、人数或备注后，请回群里知会一声，避免家人跑空。</view>
+
+    <view class="card mt24">
+      <view class="field field-first">
+        <text class="field-label">聚餐名称</text>
+        <input
+          class="field-input"
+          value="{{title}}"
+          maxlength="50"
+          placeholder="例如：周日家庭午饭"
+          placeholder-class="field-placeholder"
+          bindinput="onTitleInput"
+        />
+        <text class="form-hint">1~50 个字</text>
+      </view>
+
+      <view class="field">
+        <text class="field-label">开饭时间</text>
+        <view class="picker-row">
+          <picker class="picker-col" mode="date" value="{{date}}" bindchange="onDateChange">
+            <view class="picker-box">
+              <text>{{date}}</text>
+              <text class="picker-arrow">选日期</text>
+            </view>
+          </picker>
+          <picker class="picker-col" mode="time" value="{{time}}" bindchange="onTimeChange">
+            <view class="picker-box">
+              <text>{{time}}</text>
+              <text class="picker-arrow">选时间</text>
+            </view>
+          </picker>
+        </view>
+        <text class="form-hint">聚餐时间 +7 天后会自动归档为只读</text>
+      </view>
+
+      <view class="field">
+        <text class="field-label">预计人数</text>
+        <input
+          class="field-input"
+          type="number"
+          value="{{peopleCount}}"
+          maxlength="2"
+          placeholder="1~30"
+          placeholder-class="field-placeholder"
+          bindinput="onPeopleInput"
+        />
+        <text class="form-hint">1~30 人</text>
+      </view>
+
+      <view class="field">
+        <text class="field-label">备注（选填）</text>
+        <textarea
+          class="field-textarea"
+          value="{{note}}"
+          maxlength="200"
+          placeholder="例如：12 点开饭，孩子不吃辣"
+          placeholder-class="field-placeholder"
+          bindinput="onNoteInput"
+        />
+        <text class="form-hint">{{note.length}}/200</text>
+      </view>
+
+      <text class="form-error" wx:if="{{errorMessage}}">{{errorMessage}}</text>
+      <view class="form-actions">
+        <button class="btn-primary" bindtap="onSubmit" disabled="{{submitting}}">
+          {{submitting ? '保存中…' : '保存修改'}}
+        </button>
+      </view>
+    </view>
+
+    <view class="footer-zone">
+      <button class="btn-secondary" bindtap="onBackMeal">取消</button>
+    </view>
+  </block>
+</view>

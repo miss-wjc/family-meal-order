@@ -1,0 +1,79 @@
+<view class="page">
+  <view class="page-hero">
+    <text class="eyebrow">发起一场聚餐</text>
+    <text class="page-title">创建聚餐</text>
+    <text class="page-desc">填好名称与开饭时间，创建后把聚餐卡分享到家庭群，家人打开即可加入。</text>
+  </view>
+
+  <view class="card">
+    <view class="field field-first">
+      <text class="field-label">聚餐名称</text>
+      <input
+        class="field-input"
+        value="{{title}}"
+        maxlength="50"
+        placeholder="例如：周日家庭午饭"
+        placeholder-class="field-placeholder"
+        bindinput="onTitleInput"
+      />
+      <text class="form-hint">1~50 个字</text>
+    </view>
+
+    <view class="field">
+      <text class="field-label">开饭时间</text>
+      <view class="picker-row">
+        <picker class="picker-col" mode="date" value="{{date}}" bindchange="onDateChange">
+          <view class="picker-box">
+            <text>{{date}}</text>
+            <text class="picker-arrow">选日期</text>
+          </view>
+        </picker>
+        <picker class="picker-col" mode="time" value="{{time}}" bindchange="onTimeChange">
+          <view class="picker-box">
+            <text>{{time}}</text>
+            <text class="picker-arrow">选时间</text>
+          </view>
+        </picker>
+      </view>
+      <text class="form-hint">聚餐时间 +7 天后会自动归档为只读</text>
+    </view>
+
+    <view class="field">
+      <text class="field-label">预计人数</text>
+      <input
+        class="field-input"
+        type="number"
+        value="{{peopleCount}}"
+        maxlength="2"
+        placeholder="1~30"
+        placeholder-class="field-placeholder"
+        bindinput="onPeopleInput"
+      />
+      <text class="form-hint">1~30 人，用于备菜参考</text>
+    </view>
+
+    <view class="field">
+      <text class="field-label">备注（选填）</text>
+      <textarea
+        class="field-textarea"
+        value="{{note}}"
+        maxlength="200"
+        placeholder="例如：12 点开饭，孩子不吃辣，有花生过敏要注意"
+        placeholder-class="field-placeholder"
+        bindinput="onNoteInput"
+      />
+      <text class="form-hint">{{note.length}}/200</text>
+    </view>
+
+    <text class="form-error" wx:if="{{errorMessage}}">{{errorMessage}}</text>
+    <view class="form-actions">
+      <button class="btn-primary" bindtap="onSubmit" disabled="{{submitting}}">
+        {{submitting ? '创建中…' : '创建聚餐'}}
+      </button>
+    </view>
+  </view>
+
+  <view class="footer-zone">
+    <button class="btn-secondary" bindtap="onCancel">取消</button>
+  </view>
+</view>

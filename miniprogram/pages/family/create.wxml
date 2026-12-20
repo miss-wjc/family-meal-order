@@ -1,0 +1,36 @@
+<view class="page">
+  <view class="page-hero">
+    <text class="eyebrow">第一步 · 建一个家</text>
+    <text class="page-title">创建家庭</text>
+    <text class="page-desc">创建后你就是家庭 Owner，可以邀请家人加入、管理成员；每位成员都能发起聚餐。</text>
+  </view>
+
+  <view class="card">
+    <view class="field field-first">
+      <text class="field-label">家庭名称</text>
+      <input
+        class="field-input"
+        value="{{name}}"
+        maxlength="30"
+        placeholder="例如：幸福一家人"
+        placeholder-class="field-placeholder"
+        bindinput="onNameInput"
+        confirm-type="done"
+        bindconfirm="onSubmit"
+      />
+      <text class="form-hint">1~30 个字，创建后可改成员、重置邀请码</text>
+    </view>
+    <text class="form-error" wx:if="{{errorMessage}}">{{errorMessage}}</text>
+    <view class="form-actions">
+      <button class="btn-primary" bindtap="onSubmit" disabled="{{submitting}}">
+        {{submitting ? '创建中…' : '创建家庭'}}
+      </button>
+    </view>
+  </view>
+
+  <view class="notice-bar">创建成功后，把家庭邀请卡分享到家里群，家人打开即可加入同一个家庭。</view>
+
+  <view class="footer-zone">
+    <button class="btn-secondary" bindtap="onBackHome">返回首页</button>
+  </view>
+</view>

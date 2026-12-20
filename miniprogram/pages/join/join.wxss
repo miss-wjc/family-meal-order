@@ -1,0 +1,4 @@
+/* 邀请加入页：样式复用 app.wxss 的确认页与隐私弹窗 */
+.muted-note {
+  margin-top: 24rpx;
+}

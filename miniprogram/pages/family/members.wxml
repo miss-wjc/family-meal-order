@@ -1,0 +1,90 @@
+<view class="page">
+  <view class="state-card" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载成员…</text>
+  </view>
+
+  <view class="state-card" wx:elif="{{denied}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">你已不在该家庭</text>
+    <text class="state-desc">你可能已被移出或已退出该家庭，无法查看成员。</text>
+    <button class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">加载失败</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <block wx:elif="{{family}}">
+    <view class="page-hero">
+      <text class="eyebrow">家庭成员管理</text>
+      <text class="page-title">{{family.name}} · {{memberCount}} 人</text>
+      <text class="page-desc">Owner 可移除成员、转让 Owner；每位成员都能分享邀请卡。每场聚餐的发起人由其创建者担任。</text>
+    </view>
+
+    <view class="notice-bar" wx:if="{{!viewer.isOwner}}">
+      仅家庭 Owner 可移除成员或转让 Owner。你可以分享邀请卡邀请家人加入。
+    </view>
+
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">成员列表</text>
+        <text class="section-count">{{memberCount}} 人</text>
+      </view>
+
+      <view class="member-block" wx:for="{{members}}" wx:key="userId">
+        <view class="list-row">
+          <view class="avatar-circle">{{item.initial}}</view>
+          <view class="row-main">
+            <view class="row-title">
+              <text class="row-title-text">{{item.displayName}}</text>
+              <text class="badge badge-owner" wx:if="{{item.isOwner}}">Owner</text>
+              <text class="badge badge-me" wx:if="{{item.isSelf}}">我</text>
+            </view>
+            <text class="row-sub">{{item.joinedText}}{{item.isOwner ? ' · 家庭 Owner' : ' · 家庭成员'}}</text>
+          </view>
+        </view>
+        <view class="member-ops" wx:if="{{viewer.isOwner && !item.isOwner}}">
+          <button
+            class="btn-sm btn-sm-ghost"
+            data-id="{{item.userId}}"
+            data-name="{{item.displayName}}"
+            bindtap="onTransferOwner"
+            disabled="{{acting}}"
+          >转让 Owner</button>
+          <button
+            class="btn-sm btn-sm-danger"
+            data-id="{{item.userId}}"
+            data-name="{{item.displayName}}"
+            bindtap="onRemoveMember"
+            disabled="{{acting}}"
+          >移除</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">邀请家人</text>
+      </view>
+      <text class="card-sub">当前邀请码 <text class="code-chip">{{family.inviteCode}}</text>，分享后对方打开邀请卡确认加入即可。</text>
+      <button class="btn-primary mt24" open-type="share">分享邀请成员加入</button>
+      <text class="muted-text mt16">重置邀请码请到家庭主页操作；重置后旧邀请卡立即失效。</text>
+    </view>
+
+    <view class="card mt24">
+      <text class="section-title">退出家庭</text>
+      <text class="card-sub" wx:if="{{viewer.isOwner}}">你是家庭 Owner，需先在成员列表中转让 Owner，才能退出家庭。</text>
+      <text class="card-sub" wx:else>退出后将立即失去该家庭访问权限，历史点单保留并标注“已退出”。</text>
+      <button class="btn-danger mt24" bindtap="onLeaveFamily" disabled="{{acting}}">退出家庭</button>
+    </view>
+
+    <view class="footer-zone">
+      <button class="btn-secondary" bindtap="onBackFamily">返回家庭主页</button>
+    </view>
+  </block>
+</view>
