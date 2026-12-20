@@ -56,6 +56,15 @@
       </view>
     </view>
 
+    <!-- 家庭菜品库入口（S2：/pages/dish/library） -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">家庭菜品库</text>
+      </view>
+      <text class="card-sub">全家共享的菜谱与做法；聚餐选菜、采购折算和厨房步骤都以这里的菜品为准。</text>
+      <button class="btn-secondary mt16" bindtap="onGoDishes">进入菜品库</button>
+    </view>
+
     <!-- 家庭聚餐列表（F-11 历史聚餐列表） -->
     <view class="card mt24">
       <view class="section-head">
@@ -116,6 +125,6 @@
       </view>
     </view>
 
-    <view class="notice-bar">成员可发起聚餐并分享聚餐卡邀请加入；菜品库与菜单将在后续阶段开放。</view>
+    <view class="notice-bar">成员可发起聚餐并分享聚餐卡邀请加入；聚餐菜单、点单与采购将在后续阶段开放。</view>
   </block>
 </view>

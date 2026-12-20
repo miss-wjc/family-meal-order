@@ -24,6 +24,7 @@
 | **S1 客户端** | ✅ 7 个新页面：`family/create`（P-02）、`family/home`（P-03）、`family/members`（P-05）、`meal/create`（P-10）、`meal/edit`、`meal/home`（P-11）、`join/join`（P-04，直达隐私门 + 家庭/聚餐邀请确认）；共享工具 `utils/rpc.js`（错误码→中文文案）、`utils/format.js`、`utils/session.js`；首页接入家庭点击/创建入口/懒归档 `sweep_meals`；`app.wxss` 抽共享样式并覆盖微信 button 默认宽度 |
 | **S1 验证** | ✅ 模拟器 24 步端到端：创建家庭 → 家庭主页 → 成员管理（移除弹窗）→ 创建聚餐 → 编辑 → 结束点单（弹窗）→ 编辑被拒 → 重开 → 归档 → 重开被拒 → 删除 → 最近删除恢复 → 重置邀请码 → 旧码失效 → 直达隐私门 → 加入家庭/加入聚餐（临时第二用户行，验证后已清理）→ 只读/失效/已删/非家庭分支 → 分享路径；埋点 `family_create`/`meal_create`/`family_join`/`meal_join`/`join_fail` 落库；详见 `docs/S1_家庭与聚餐_验收记录.md` |
 | **S1 遗留（不阻塞）** | 真机/体验版与真实第二账号运行态（需配置 request 合法域名）；TC-MEAL-010 真并发压测（留待 S4）；原生模态框确认按钮自动化点击受限（确认分支由页面方法直调验证）；T-10 未处理（用户已明确先不管） |
+| **S2 并行准备（2026-12-21）** | ✅ `docs/S2_菜品库与步骤_接口契约_v1.0.md`（5 RPC / 19 错误码 / 路由 / 埋点）与 `docs/多AI并行开发_任务分工_v1.0.md`（4 车道 + 5 份任务卡 `docs/tasks/`）；`app.json` 已注册 4 个菜品路由（`pages/dish/library|edit|detail|steps`，占位页可编译）；`utils/rpc.js` 已补 S2 错误码文案；家庭主页已加「进入菜品库」入口；L1 数据层 / L2 菜品库 UI / L3 步骤编辑 UI / L4 QA 待并行开工；F-14/F-52 图片上传待 T-10 决策不派发 |
 
 ## 目录
 
@@ -40,11 +41,16 @@
 │  ├─ P0任务清单_v1.0.md
 │  ├─ D1_数据层与权限映射.md      # 表/RLS/RPC、25 行权限矩阵对照、验证记录、S1 增量
 │  ├─ S1_家庭与聚餐_验收记录.md   # S1 新增：RPC 表、权限对照、SQL 测试、模拟器 24 步、TC 对照
+│  ├─ S2_菜品库与步骤_接口契约_v1.0.md   # S2 冻结契约：5 RPC / 校验归一化 / 错误码 / 路由 / 埋点
+│  ├─ 多AI并行开发_任务分工_v1.0.md     # 4 车道所有权矩阵、不干扰红线、闸门、后续阶段预留
+│  ├─ tasks/                    # S2 各 AI 任务卡（S2_00 主控 ~ S2_04 QA，整份投喂）
 │  └─ 开发启动_D1_scaffold指令与验收检查点.md
+├─ db/                          # 数据层 AI 专属（S2 起）：migrations/ 5 个 RPC + ACL；tests/ 4 组回滚测试
 ├─ miniprogram/                 # 小程序工程（原生）
 │  ├─ app.js / app.json / app.wxss / project.config.json / sitemap.json
 │  ├─ pages/index/              # 首页：隐私弹窗 → 微信登录 → 头像昵称 → 我的家庭（列表/空态）
-│  ├─ pages/family/             # 创建家庭、家庭主页（邀请/聚餐列表/最近删除）、成员管理（S1）
+│  ├─ pages/family/             # 创建家庭、家庭主页（邀请/菜品库入口/聚餐列表/最近删除）、成员管理（S1）
+│  ├─ pages/dish/               # 菜品库（S2）：library 列表 / edit 编辑 / detail 详情 / steps 步骤编辑（占位已注册）
 │  ├─ pages/meal/               # 创建聚餐、编辑聚餐、聚餐主页（邀请/管理/成员/只读态）（S1）
 │  ├─ pages/join/               # 邀请加入确认页：家庭/聚餐、隐私门、失效/移除/非家庭/只读分支（S1）
 │  ├─ pages/privacy/            # 隐私保护指引 + 注销账号入口
@@ -54,10 +60,11 @@
 │  ├─ utils/rpc.js              # RPC 封装 + 错误码→中文文案（S1）
 │  ├─ utils/format.js           # 时间/状态徽标/首字头像格式化（S1）
 │  ├─ utils/session.js          # 隐私同意标记 + 直达页静默登录（S1）
+│  ├─ utils/rpc.js              # RPC 封装 + 错误码→中文文案（S1，已含 S2 19 个错误码）
 │  └─ utils/rules/              # 纯函数规则层（purchase / meal-state / snapshot / permission）
 ├─ tests/
 │  ├─ README.md
-│  ├─ unit/                     # 纯函数单测（30 通过 / 0 失败 / 11 todo）
+│  ├─ unit/                     # 纯函数单测（既有 30 通过 / 0 失败 / 11 todo；S2 增 dish-validate、step-validate 用例）
 │  └─ smoke/                    # 提测冒烟清单（9 步）
 ├─ scripts/
 │  ├─ demo-data.js              # 演示数据（演示家庭 / 3 道菜 / 2 条点单）
@@ -68,7 +75,7 @@
 
 ## 怎么继续
 
-1. **下一阶段 S2（菜品库与步骤，11 项 F-12~F-21 + F-52）**：按 `docs/P0任务清单_v1.0.md` 开工；S1 已通过验收（tag `v0.1.0-s1`，证据见 `docs/S1_家庭与聚餐_验收记录.md`）。S2 开工前需先决策 T-10 图片上传路径；真机/第二账号运行态越权复测与 TC-MEAL-010 并发压测按 S1 记录留待后续补做。
+1. **下一阶段 S2（菜品库与步骤，11 项 F-12~F-21 + F-52）· 多 AI 并行**：先读 `docs/多AI并行开发_任务分工_v1.0.md` 与 `docs/S2_菜品库与步骤_接口契约_v1.0.md`；按 `docs/tasks/S2_01~04_*.md` 分别投喂 L1 数据层 / L2 菜品库 UI / L3 步骤编辑 UI / L4 验收 QA 四个 AI（各卡有唯一可写范围、禁改清单、自测与回报模板）。S1 已通过验收（tag `v0.1.0-s1`，证据见 `docs/S1_家庭与聚餐_验收记录.md`）。F-14/F-52 图片上传因 T-10 未决策暂不派发；真机/第二账号运行态越权复测与 TC-MEAL-010 并发压测按 S1 记录留待后续补做。
 2. **真机 / 体验版域名**：微信公众平台 → 开发管理 → 开发设置 → 服务器域名，把 `https://mp-api.app.workbuddy.host` 加入 request 合法域名（开发者工具本地用 `urlCheck:false`，仅在模拟器有效）。
 3. **遗留 T-10（不阻塞 S1，S2 图片前需决策）**：每次升级云 SDK 后复测「`cloud.storage.upload` → `createSignedUrl` → `remove`」；SDK 支持二进制 body 前，头像上传保持失败提示（`profile_save_fail` 埋点），菜品图片等存储功能在 S2 开工前需先确认上传路径。
 4. **读文档**：`docs/S1_家庭与聚餐_验收记录.md`（S1 RPC/权限/验证）、`docs/D1_数据层与权限映射.md`（表/RLS/RPC、25 行权限对照）与 `docs/项目指令定稿_v1.0.md`。
@@ -85,5 +92,7 @@
 - 决策与债务：`docs/项目档案.md`（D1~D12、E-01、T-01~T-10）
 - D1 数据层与权限：`docs/D1_数据层与权限映射.md`
 - S1 家庭与聚餐验收：`docs/S1_家庭与聚餐_验收记录.md`
+- S2 接口契约（冻结）：`docs/S2_菜品库与步骤_接口契约_v1.0.md`
+- 多 AI 并行分工与任务卡：`docs/多AI并行开发_任务分工_v1.0.md`、`docs/tasks/`
 - 测试：`docs/测试保障方案_v1.0.md`（67 条用例、门禁 G-01~G-12）
 - 发布：`docs/上线发布方案_v1.1_体验版优先.md`（体验版当天可发；正式版升级见附录 A）

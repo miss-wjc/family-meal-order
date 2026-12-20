@@ -105,6 +105,10 @@ Page({
     wx.navigateTo({ url: '/pages/family/members?familyId=' + this.data.familyId });
   },
 
+  onGoDishes() {
+    wx.navigateTo({ url: '/pages/dish/library?familyId=' + this.data.familyId });
+  },
+
   onGoCreateMeal() {
     wx.navigateTo({ url: '/pages/meal/create?familyId=' + this.data.familyId });
   },
