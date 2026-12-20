@@ -1,0 +1,18 @@
+# 依赖与构建产物
+node_modules/
+miniprogram/miniprogram_npm/
+miniprogram/node_modules/
+
+# 微信开发者工具本机私有配置（含本机路径/端口等，不入库）
+miniprogram/project.private.config.json
+miniprogram/.idea/
+miniprogram/.vscode/
+
+# WorkBuddy 会话与日志（项目记忆仅本地保留）
+.workbuddy/
+
+# 本机临时文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
