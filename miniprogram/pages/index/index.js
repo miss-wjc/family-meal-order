@@ -233,10 +233,11 @@ Page({
       const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
       const buffer = await readFileBuffer(tempUrl);
       const path = cloud.storage.userPath(this.data.user.id, 'avatars/' + Date.now() + '.' + ext);
+      // 不传 metadata：当前小程序 SDK 的 x-metadata 编码依赖 btoa（基础库无此全局），
+      // 且二进制 body 上传在 SDK 小程序适配层尚未支持（见 docs/项目档案.md T-10）。
       const up = await cloud.storage.upload(path, buffer, {
         contentType,
         upsert: false,
-        metadata: { purpose: 'avatar' },
       });
       if (up && up.error) throw up.error;
       this.setData({

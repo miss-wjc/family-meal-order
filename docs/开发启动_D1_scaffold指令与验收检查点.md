@@ -5,7 +5,7 @@
 | 日期 | 2026-12-20 |
 | 依据 | `docs/PRD_v1.1_范围冻结版.md`（已签字）、`docs/P0任务清单_v1.0.md`（44 项）、`docs/项目指令定稿_v1.0.md`、`docs/测试保障方案_v1.0.md` |
 | 当前路线 | 方案 A：微信小程序原生 + WorkBuddy 云服务（托管 PostgreSQL + 存储 + 登录） |
-| 一句话状态 | **云服务已于 22:55 开通（`wbapp_e8Y1cNYFIW2bMmazzX7PAl`），D1 基座主体已落地**：10 表 + 9 条 RLS + 13 函数、`utils/cloud.js`、隐私弹窗/隐私页/首页/埋点，SQL 事务测试与模拟器验证通过；**唯一阻塞：`wx7f4cf718beb0cea0` 未绑定到 WorkBuddy 应用 → 登录 403 `access_denied`**（见 1.6、2、4） |
+| 一句话状态 | **D1 已完成（2026-12-20 23:30，tag `v0.1.0-d1`）**：云服务已开通（`wbapp_e8Y1cNYFIW2bMmazzX7PAl`）；10 表 + 9 条 RLS + 13 函数、`utils/cloud.js`、隐私弹窗/隐私页/首页/埋点；用户绑定小程序后登录成功、会话恢复、`app_login` 建档、昵称保存、运行态 RLS 读/直写被拒均实测通过；唯一遗留 T-10：SDK 小程序端暂不支持二进制上传 → 头像上传暂未验证（见 1.7） |
 
 ---
 
@@ -70,6 +70,16 @@
 - **取舍（待复评）**：① `track_event` 对 `anon` 开放（仅 INSERT，`user_id` 归一为 NULL；为满足门禁第 4 条失败埋点可查，见 T-09）② `generate_shopping_list` 仅 `open` 可调用（对齐 PRD 5.1 closed 允许清单）③ `can_view_meal` 按「所属家庭在册成员」判定（对齐 D1 与权限矩阵 #12）④ 受保护采购项与新值同名同单位时保留原项不合并。
 - **当前阻塞与解阻**：① 在 WorkBuddy 打开「家庭聚餐点单」应用卡预览面板 → 右上角「分享」→「绑定已有小程序」→ 小程序管理员微信扫码授权 `wx7f4cf718beb0cea0`；核对云服务管理页「微信登录」开关为开启 → 我重试模拟器登录，完成 D1 剩余验收（登录成功、`getSession` 恢复、`app_login` 建档、家庭列表、头像上传/签名 URL）② 真机/体验版需在微信公众平台把 `https://mp-api.app.workbuddy.host` 加入 request 合法域名（本地 `urlCheck:false` 仅模拟器有效）。
 
+### 1.7 2026-12-20 23:24~23:35 绑定小程序 + D1 收尾验收（D11）
+
+- **绑定**：用户 23:24 回复「已绑定小程序」→ 模拟器重试登录成功：`wx.login → signInWithWechat` 建立会话 → `app_login` 建档 → `analytics_events` 写入 `login`（`user_id = wx:oXbhPxpJfMzirvS0kjhW2E90YYak`），`users` 1 行（`created_at 23:21:04`，说明 23:21 已首次成功）。
+- **AppID 变更（重要）**：`miniprogram/project.config.json` 的 `appid` 在 23:21:00（绑定流程）被自动从 `wx7f4cf718beb0cea0` 改为 **`wx8bf6454572e6bffa`**；登录时客户端用 `wx.getAccountInfoSync().miniProgram.appId` 取到的是新值，且登录成功 → 以 **`wx8bf6454572e6bffa`** 为当前绑定的小程序。`wx7f4cf718beb0cea0` 不再使用（用户如有异议请告知）。真机/体验版配置合法域名时需用新 AppID 登录微信公众平台。
+- **会话恢复**：保留存储 `reLaunch` 直接进首页（无隐私弹窗/无失败态，`sim_d1_session_restore.jpg`）；23:28:31 冷启动再次 `login` 成功、无 `login_fail`。
+- **资料**：昵称输入框 +「保存」→ `app_login` → `users.nickname = '云上小家'`，UI 同步为「云上小家」/ 头像首字「云」（`sim_d1_nickname_saved.jpg`）。
+- **运行态权限**：首页 `families` 查询登录态返回 `[]` → 空态正常（RLS 合法读放行）；页面上下文 `from('families').insert(...)` → `DATABASE_42501 permission denied for table families`（直写被拒）。
+- **平台限制 T-10（新增）**：当前 SDK（dev `0.1.4-dev.7a7e653.202612091055` 与 npm latest `0.1.4` 均已核对）小程序 `createMiniProgramFetch` 仅支持字符串 body → `cloud.storage.upload(path, ArrayBuffer)` 报 `暂不支持非字符串 body（ArrayBuffer/FormData 待补）`；且 `metadata` 选项会走 `btoa`（小程序无此全局）→ 已去掉 `metadata` 传参。**头像上传 / `createSignedUrl` 显示未验证**，代码保留失败提示，待 SDK 支持后补验；不影响 D1 其余验收。
+- **文档/提交**：`docs/D1_数据层与权限映射.md` §6/§7 已更新；提交后打 tag `v0.1.0-d1`；`tests/unit` 保持 30 通过 / 0 失败 / 11 todo。
+
 ---
 
 ## 二、D1 开工前你要做的 3 件事
@@ -78,7 +88,7 @@
 |---|---|---|
 | 1 | **云服务**（方案 A 前提） | ✅ 已开通（2026-12-20 22:55，`wbapp_e8Y1cNYFIW2bMmazzX7PAl`，active / normal），D1 已据此开工并落地主体（见 1.6） |
 | 2 | **微信开发者工具** | ✅ 已接通：服务端口 22818、已登录（故中人）、skill v0.3.16；`cli open`、`simulator_open_page`、`simulator_refresh`、`automation_evaluate`、`automation_element_action`、`simulator_screenshot` 均已实测 |
-| 3 | **小程序 AppID 与绑定** | 🟡 AppID `wx7f4cf718beb0cea0` 已写入；**绑定未完成** → 登录 403 `access_denied`。解阻：应用卡预览面板「分享 → 绑定已有小程序」扫码授权 + 核对微信登录开关；真机/体验版另需配置 request 合法域名 `https://mp-api.app.workbuddy.host`（不要发 AppSecret） |
+| 3 | **小程序 AppID 与绑定** | ✅ 已完成：绑定流程于 23:21 自动将 `miniprogram/project.config.json` 的 appid 改为 **`wx8bf6454572e6bffa`**（此前用户提供的 `wx7f4cf718beb0cea0` 被替换，以工程当前值为准）；用户 23:24 确认绑定完成，模拟器登录成功（见 1.7）。⚠️ 真机/体验版前仍需在微信公众平台（对应 `wx8bf6454572e6bffa`）把 `https://mp-api.app.workbuddy.host` 加入 request 合法域名（不要发 AppSecret） |
 
 ---
 
@@ -103,19 +113,20 @@
 
 ---
 
-## 四、D1 验收检查点（全部满足才算 D1 完成；2026-12-20 23:10 状态）
+## 四、D1 验收检查点（全部满足才算 D1 完成；2026-12-20 23:35 状态：已通过，tag `v0.1.0-d1`）
 
 - [x] 云服务已激活：`lifecycleState: active` / `billingStatus: normal`；`publicConfig` 已获取，`endpoint = https://mp-api.app.workbuddy.host`；`publishableKey` 属可公开值，随客户端 `utils/cloud-config.js` 入库；服务端密钥 / environment id 未落仓库、未进日志
 - [x] 10 张表建成（PRD 9 张 + `analytics_events`），字段/约束/索引与 PRD 第 6 节一致（含 `orders(meal_id,user_id,dish_id)`、`meal_members(meal_id,user_id)`、`meal_dishes(meal_id,dish_id)` 唯一索引/约束）；明细见 `docs/D1_数据层与权限映射.md`
-- [x] 权限矩阵 25 行 → RLS/RPC/约束逐行对照表已贴出（`docs/D1_数据层与权限映射.md` §5）；SQL 事务级已验证 4 类越权：访客读/写、跨家庭读 + `FAMILY_MISMATCH`、member 调 owner 操作 → `FORBIDDEN`、前端直写敏感表 → `42501`（⚠️ 运行态真实 JWT 复测待登录打通后补）
+- [x] 权限矩阵 25 行 → RLS/RPC/约束逐行对照表已贴出（`docs/D1_数据层与权限映射.md` §5）；SQL 事务级验证 4 类越权（访客读/写、跨家庭读 + `FAMILY_MISMATCH`、member 调 owner 操作 → `FORBIDDEN`、前端直写敏感表 → `42501`）+ 运行态真实 JWT 复测：`families` 合法读返回空列表、`from('families').insert` → `DATABASE_42501`
 - [x] `utils/cloud.js` 单一实例；`endpoint` 来自 `cloud-config.js`（publicConfig 值）；全局无 `createWorkBuddyCloud` 网页版初始化 / 手写 `fetch('/.cloud/...')` / 内联 SDK
 - [x] 隐私协议：首启弹窗；「不同意」不登录、无埋点、不进业务（模拟器实测）；隐私页含注销入口（`delete_account` RPC 对接）
-- [ ] **登录（⛔ 阻塞）**：`wx.login → signInWithWechat` 已接通并进入失败分支，页面正确显示「登录失败 / 重试登录」；**成功路径未验证**——`login-wechat` 返回 403 `access_denied「小程序未授权给 WorkBuddy」`，需先在应用卡「分享 → 绑定已有小程序」扫码绑定 `wx7f4cf718beb0cea0`；无 mock / 匿名替代
-- [x] 埋点：`utils/analytics.js` 统一事件函数；`privacy_agree`、`login_fail`（`errCode: access_denied`）已在 `analytics_events` 查到（匿名阶段 `user_id NULL`）；`login` 成功事件随登录验收补验
+- [x] **登录**：`wx.login → signInWithWechat` 成功建立会话（绑定后实测），`getSession()` 冷启动可恢复，`app_login` 建档（`users` 1 行），失败分支有明确提示（绑定前已实测 403 失败态）；无 mock / 匿名替代
+- [x] 埋点：`utils/analytics.js` 统一事件函数；`privacy_agree`、`login_fail`（`errCode: access_denied`，绑定前）、`login`（`user_id = wx:oXbhPxpJfMzirvS0kjhW2E90YYak`）均已在 `analytics_events` 查到
 - [x] 开发者工具已就绪（CLI v0.3.16 `equal`、已登录、工程可编译）；已实测 `simulator_refresh` / `automation_evaluate` / `automation_element_action` / `simulator_screenshot` / `get_simulator_console`
-- [x] ~~云服务未开通期间：结果如实写"未验证"~~ → 云服务已开通，不再适用；未验证项已逐条标注（登录成功路径、运行态 JWT 复测、真机）
+- [x] 云服务已开通，未验证项已逐条标注（T-10 头像上传、真机/体验版、跨家庭运行态复测）
 - [x] 隐私 manifest：`miniprogram/.wbapp_e8Y1cNYFIW2bMmazzX7PAl.privacy.json` 已按用到的能力（头像昵称 `UserInfo`）写明
-- [ ] 仓库：`v0.1.0-baseline` 已打；**`v0.1.0-d1` tag 待登录验收通过后打**（D1 代码与文档已提交，`tests/unit` 30 通过 / 0 失败 / 11 todo）
+- [x] 仓库：`v0.1.0-baseline` 已打；**`v0.1.0-d1` 已打**（D1 代码、文档、日志已提交；`tests/unit` 30 通过 / 0 失败 / 11 todo）
+- [ ] 遗留（不阻塞 D1，登记 T-10）：头像上传（`cloud.storage.upload` 二进制 body）与头像 `createSignedUrl` 显示因 SDK 小程序适配层限制未验证，待 SDK 支持后补验
 
 ---
 
