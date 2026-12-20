@@ -1,1 +1,223 @@
-/* 菜品详情页（S2 占位）；实现时优先复用 app.wxss 共享类，仅本页专属样式写在这里 */
+/* P-09 菜品详情：仅本页专属样式，通用类（page/state-card/card/badge/info-line/empty-tip/btn 系列/muted-text 等）复用 app.wxss */
+
+/* 头图 / 首字占位 */
+.detail-cover {
+  border-radius: 24rpx;
+  overflow: hidden;
+}
+
+.detail-photo {
+  display: block;
+  width: 100%;
+  height: 400rpx;
+  background: #f6e8df;
+}
+
+.detail-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detail-initial {
+  color: #c8502a;
+  font-size: 140rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 标题与徽标 */
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detail-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+.detail-cat {
+  flex: none;
+  margin-left: 16rpx;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10rpx;
+}
+
+.badge-tag {
+  margin-top: 6rpx;
+  margin-right: 8rpx;
+  background: #f6f1ea;
+  color: #5b5148;
+}
+
+.badge-allergen {
+  margin-top: 6rpx;
+  margin-right: 8rpx;
+  background: #fde8e4;
+  color: #b83a1f;
+}
+
+/* 过敏原醒目提示 */
+.allergen-box {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  border: 2rpx solid #f3d3c9;
+  border-radius: 16rpx;
+  background: #fdf3f0;
+}
+
+.allergen-title {
+  display: block;
+  color: #a23b22;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.allergen-desc {
+  display: block;
+  margin-top: 8rpx;
+  color: #8a4b3a;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.info-list {
+  margin-top: 12rpx;
+}
+
+/* 配料清单 */
+.ing-view-list {
+  margin-top: 8rpx;
+}
+
+.ing-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-top: 2rpx solid #f2ece4;
+  font-size: 28rpx;
+}
+
+.ing-view-row:first-child {
+  border-top: none;
+}
+
+.ing-view-name {
+  flex: 1;
+  min-width: 0;
+  color: #1f2329;
+  word-break: break-all;
+}
+
+.ing-view-amount {
+  flex: none;
+  margin-left: 24rpx;
+  color: #4e5359;
+  font-weight: 600;
+}
+
+/* 标准步骤（只读） */
+.step-list {
+  margin-top: 8rpx;
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 20rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.step-item:first-child {
+  padding-top: 8rpx;
+  border-top: none;
+}
+
+.step-no {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 48rpx;
+  margin-top: 4rpx;
+  border-radius: 50%;
+  background: #c8502a;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.step-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 18rpx;
+}
+
+.step-text {
+  display: block;
+  color: #1f2329;
+  font-size: 28rpx;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.step-meta {
+  margin-top: 10rpx;
+}
+
+.step-duration {
+  display: inline-block;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  background: #f6f1ea;
+  color: #8a4b1f;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.step-tip {
+  display: block;
+  margin-top: 8rpx;
+  padding: 12rpx 16rpx;
+  border-radius: 12rpx;
+  background: #faf7f2;
+  color: #6b6f76;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.step-image {
+  display: block;
+  width: 100%;
+  height: 260rpx;
+  margin-top: 12rpx;
+  border-radius: 16rpx;
+  background: #f6e8df;
+}
+
+/* Owner 操作区 */
+.owner-zone {
+  margin-top: 32rpx;
+}
+
+.owner-hint {
+  margin-top: 16rpx;
+}
+
+.readonly-hint {
+  margin-top: 32rpx;
+  text-align: center;
+}

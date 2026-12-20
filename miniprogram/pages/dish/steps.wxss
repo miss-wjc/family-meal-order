@@ -1,1 +1,201 @@
-/* 菜品步骤编辑页（S2 占位）；实现时优先复用 app.wxss 共享类，仅本页专属样式写在这里 */
+/* P-08 菜品步骤编辑页专属样式；通用类（page、card、btn 系列、field 系列、state 系列、notice-bar、empty-tip 等）复用 app.wxss */
+
+/* 菜品上下文 */
+.steps-dish-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.steps-dish-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.steps-dish-head .badge {
+  flex: none;
+  margin-left: 16rpx;
+}
+
+.steps-rule {
+  display: block;
+  margin-top: 16rpx;
+  color: #8a4b1f;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.steps-rule-sub {
+  display: block;
+  margin-top: 6rpx;
+  color: #8a8f96;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+/* 空态 */
+.steps-empty-desc {
+  display: block;
+  padding: 0 8rpx;
+  color: #8a8f96;
+  font-size: 24rpx;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* 步骤卡片 */
+.steps-item {
+  margin-top: 24rpx;
+}
+
+.steps-item-invalid {
+  box-shadow: 0 0 0 3rpx #e8a48e;
+}
+
+.steps-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.steps-no {
+  display: flex;
+  align-items: center;
+  color: #1f2329;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.steps-no-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52rpx;
+  height: 52rpx;
+  margin-right: 14rpx;
+  border-radius: 50%;
+  background: #fbe9e2;
+  color: #b8431f;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.steps-item-count {
+  color: #a8abb0;
+  font-size: 22rpx;
+  line-height: 1.4;
+}
+
+.steps-textarea {
+  min-height: 140rpx;
+  line-height: 1.6;
+}
+
+/* 耗时输入 + 单位 */
+.steps-duration-row {
+  display: flex;
+  align-items: center;
+}
+
+.steps-duration-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.steps-duration-unit {
+  flex: none;
+  margin-left: 16rpx;
+  color: #4e5359;
+  font-size: 28rpx;
+  line-height: 1.4;
+}
+
+.steps-duration-ph {
+  color: #a8abb0;
+  font-size: 26rpx;
+}
+
+/* 行内错误 */
+.steps-field-error {
+  display: block;
+  margin-top: 8rpx;
+  color: #b83a1f;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+/* 行内操作：可点区域 ≥ 44px（88rpx） */
+.steps-ops {
+  display: flex;
+  align-items: center;
+  margin-top: 24rpx;
+  padding-top: 20rpx;
+  border-top: 2rpx solid #f2ece4;
+}
+
+button.steps-op {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: auto;
+  min-height: 88rpx;
+  margin: 0;
+  padding: 0 12rpx;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+button.steps-op + button.steps-op {
+  margin-left: 16rpx;
+}
+
+button.steps-op::after {
+  border: none;
+}
+
+button.steps-op-ghost {
+  border: 2rpx solid #e6ded3;
+  background: #ffffff;
+  color: #1f2329;
+}
+
+button.steps-op-ghost[disabled] {
+  border-color: #f2ece4;
+  background: #faf7f2;
+  color: #c2c6cb;
+}
+
+button.steps-op-danger {
+  border: 2rpx solid #e8c4b8;
+  background: #ffffff;
+  color: #b83a1f;
+}
+
+button.steps-op-danger[disabled] {
+  border-color: #f2ece4;
+  background: #faf7f2;
+  color: #c2c6cb;
+}
+
+/* 保存区 */
+.steps-save-tip {
+  display: block;
+  color: #6b6f76;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.steps-save-tip + .form-error {
+  margin-top: 12rpx;
+}

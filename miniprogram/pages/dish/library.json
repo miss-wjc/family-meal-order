@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "菜品库",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
   "usingComponents": {}
 }

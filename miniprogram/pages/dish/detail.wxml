@@ -1,6 +1,154 @@
 <view class="page">
-  <view class="state-card">
-    <text class="state-title">菜品详情（S2 占位页）</text>
-    <text class="state-desc">此页由菜品库 UI 车道实现，接口契约见 docs/S2_菜品库与步骤_接口契约_v1.0.md。</text>
+  <!-- 缺少菜品参数 -->
+  <view class="state-card" wx:if="{{missing}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">缺少菜品参数</text>
+    <text class="state-desc">请从菜品库点击菜品进入详情，或返回首页重新选择家庭。</text>
+    <button class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
   </view>
+
+  <!-- 加载态（骨架/旋转） -->
+  <view class="state-card" wx:elif="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载菜品…</text>
+  </view>
+
+  <!-- 非成员 / 已退出 -->
+  <view class="state-card" wx:elif="{{denied}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">你不在该家庭</text>
+    <text class="state-desc">你可能已被移出或已退出该家庭，无法查看这道菜。</text>
+    <button class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+    <button class="btn-link state-link" bindtap="onBack">返回上一页</button>
+  </view>
+
+  <!-- 菜品不存在 / 已被删除 -->
+  <view class="state-card" wx:elif="{{gone}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{goneTitle}}</text>
+    <text class="state-desc">{{goneText}}</text>
+    <button class="btn-primary state-btn" bindtap="onBack">返回</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 加载失败 -->
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">加载失败</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 菜品详情（只读展示） -->
+  <block wx:elif="{{dish}}">
+    <!-- 图片 / 首字占位 -->
+    <view class="detail-cover">
+      <image
+        wx:if="{{dish.imageUrl && imageDisplayUrl && !imageFailed}}"
+        class="detail-photo"
+        src="{{imageDisplayUrl}}"
+        mode="aspectFill"
+        binderror="onDishImageError"
+      />
+      <view wx:else class="detail-photo detail-photo-placeholder">
+        <text class="detail-initial">{{initial}}</text>
+      </view>
+    </view>
+
+    <!-- 标题 / 标签 / 过敏原 / 基础信息 -->
+    <view class="card mt24">
+      <view class="hero-head">
+        <text class="detail-name">{{dish.name}}</text>
+        <text class="badge badge-default detail-cat">{{dish.category}}</text>
+      </view>
+
+      <view class="badge-row" wx:if="{{dish.tags.length > 0}}">
+        <text class="badge badge-tag" wx:for="{{dish.tags}}" wx:key="*this">{{item}}</text>
+      </view>
+
+      <view class="allergen-box" wx:if="{{dish.dietaryTags.length > 0}}">
+        <text class="allergen-title">过敏原 / 忌口提示</text>
+        <view class="badge-row">
+          <text class="badge badge-allergen" wx:for="{{dish.dietaryTags}}" wx:key="*this">含 {{item}}</text>
+        </view>
+        <text class="allergen-desc">请根据家人过敏情况留意，按需调整或替换配料。</text>
+      </view>
+
+      <view class="info-list">
+        <view class="info-line">
+          <text class="info-key">标准份数</text>
+          <text class="info-val">{{dish.standardServings}} 份</text>
+        </view>
+        <view class="info-line" wx:if="{{dish.cookware}}">
+          <text class="info-key">厨具</text>
+          <text class="info-val">{{dish.cookware}}</text>
+        </view>
+        <view class="info-line" wx:if="{{dish.difficulty}}">
+          <text class="info-key">难度</text>
+          <text class="info-val">{{difficultyText}}</text>
+        </view>
+        <view class="info-line" wx:if="{{updatedAtText}}">
+          <text class="info-key">更新时间</text>
+          <text class="info-val">{{updatedAtText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 配料清单 -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">配料 <text class="section-count">{{ingredients.length}} 项</text></text>
+      </view>
+      <view wx:if="{{ingredients.length === 0}}" class="empty-tip">还没有填写配料</view>
+      <view wx:else class="ing-view-list">
+        <view class="ing-view-row" wx:for="{{ingredients}}" wx:key="key">
+          <text class="ing-view-name">{{item.name}}</text>
+          <text class="ing-view-amount">{{item.amountText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 标准步骤（只读） -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">标准步骤 <text class="section-count">{{steps.length}} 步</text></text>
+      </view>
+      <view wx:if="{{steps.length === 0}}">
+        <view class="empty-tip">这道菜还没有步骤</view>
+        <button wx:if="{{canEdit}}" class="btn-secondary mt16" bindtap="onEditSteps">添加步骤</button>
+      </view>
+      <view wx:else class="step-list">
+        <view class="step-item" wx:for="{{steps}}" wx:key="key">
+          <view class="step-no"><text>{{item.no}}</text></view>
+          <view class="step-main">
+            <text class="step-text">{{item.text}}</text>
+            <view class="step-meta" wx:if="{{item.durationText || item.tip}}">
+              <text class="step-duration" wx:if="{{item.durationText}}">{{item.durationText}}</text>
+              <text class="step-tip" wx:if="{{item.tip}}">小贴士：{{item.tip}}</text>
+            </view>
+            <image
+              wx:if="{{item.imageUrl && item.imageDisplayUrl && !item.imageFailed}}"
+              class="step-image"
+              src="{{item.imageDisplayUrl}}"
+              mode="aspectFill"
+              data-index="{{index}}"
+              binderror="onStepImageError"
+            />
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Owner 操作：仅 viewer.canEdit === true 显示 -->
+    <view class="owner-zone" wx:if="{{canEdit}}">
+      <view class="btn-row">
+        <button class="btn-primary btn-grow" bindtap="onEditDish">编辑菜品</button>
+        <button class="btn-secondary btn-grow" bindtap="onEditSteps">编辑步骤</button>
+      </view>
+      <button class="btn-danger mt24" bindtap="onDelete" disabled="{{deleting}}">{{deleting ? '删除中…' : '删除菜品'}}</button>
+      <text class="muted-text owner-hint">删除为软删除：菜品将从菜品库隐藏，已写入聚餐的菜单快照与采购清单不受影响。</text>
+    </view>
+    <text class="muted-text readonly-hint" wx:else>仅家庭 Owner 可编辑步骤或删除菜品，你可以查看全部内容。</text>
+  </block>
 </view>

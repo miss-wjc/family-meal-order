@@ -1,6 +1,290 @@
 <view class="page">
-  <view class="state-card">
-    <text class="state-title">菜品编辑（S2 占位页）</text>
-    <text class="state-desc">此页由菜品库 UI 车道实现，接口契约见 docs/S2_菜品库与步骤_接口契约_v1.0.md。</text>
+  <!-- 加载中 -->
+  <view class="state-card" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载菜品信息…</text>
   </view>
+
+  <!-- 加载失败 -->
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button wx:if="{{errorCanRetry}}" class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button wx:else class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+    <button class="btn-link state-link" bindtap="onBack">返回</button>
+  </view>
+
+  <!-- 无权限 / 只读 / 菜品不存在或已删除 -->
+  <view class="state-card" wx:elif="{{blocked}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{blockedTitle}}</text>
+    <text class="state-desc">{{blockedText}}</text>
+    <button wx:if="{{blockedKind === 'readonly'}}" class="btn-primary state-btn" bindtap="onViewDetail">查看详情</button>
+    <button wx:elif="{{blockedKind === 'forbidden'}}" class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+    <button wx:elif="{{blockedKind === 'createDenied'}}" class="btn-primary state-btn" bindtap="onBackToLibrary">返回菜品库</button>
+    <button wx:else class="btn-primary state-btn" bindtap="onBack">返回</button>
+    <button wx:if="{{blockedKind === 'readonly' || blockedKind === 'forbidden'}}" class="btn-link state-link" bindtap="onBack">返回上一页</button>
+    <button wx:if="{{blockedKind === 'notfound' || blockedKind === 'deleted'}}" class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 表单（仅 canEdit / Owner 可进入） -->
+  <block wx:else>
+    <view class="page-hero">
+      <text class="eyebrow">{{familyName || '家庭菜品库'}}</text>
+      <text class="page-title">{{isEdit ? '编辑菜品' : '添加菜品'}}</text>
+      <text class="page-desc" wx:if="{{isEdit}}">修改菜品基础信息；标准步骤不在此页编辑，请保存后到「编辑步骤」单独维护。</text>
+      <text class="page-desc" wx:else>录入菜品基础信息；保存后可到详情页添加标准步骤。</text>
+    </view>
+
+    <!-- 基础信息 -->
+    <view class="card">
+      <!-- F-14 图片区：仅展示 + 上传按钮，不做 URL 输入框 -->
+      <view class="field field-first" id="field-imageUrl">
+        <text class="field-label">菜品图片（选填）</text>
+        <view class="image-area">
+          <view class="image-preview-wrap" wx:if="{{form.imageUrl && previewUrl && !previewError}}">
+            <image class="image-preview" src="{{previewUrl}}" mode="aspectFill" binderror="onPreviewError" />
+          </view>
+          <view class="image-preview-wrap image-placeholder" wx:else>
+            <text class="image-placeholder-text">{{nameInitial}}</text>
+          </view>
+          <view class="image-side">
+            <text class="form-hint image-hint">支持 JPG / PNG / WebP；上传前会压缩到 500KB 以内、长边不超过 1280。</text>
+            <view wx:if="{{canEdit}}" class="image-actions">
+              <button
+                class="btn-sm btn-sm-ghost image-btn"
+                bindtap="onChooseImage"
+                disabled="{{uploading || saving}}"
+              >{{uploading ? '上传中…' : (form.imageUrl ? '更换图片' : '添加图片')}}</button>
+              <view wx:if="{{uploading}}" class="uploading-row">
+                <view class="spinner spinner-sm"></view>
+                <text class="uploading-text">上传中…</text>
+              </view>
+            </view>
+            <text class="form-hint image-note" wx:if="{{form.imageUrl && !uploading}}">图片已上传，保存菜品后生效</text>
+          </view>
+        </view>
+        <text class="form-error" wx:if="{{imageError}}">{{imageError}}</text>
+        <text class="form-hint" wx:if="{{!canEdit}}">仅家庭 Owner 可上传图片</text>
+      </view>
+
+      <!-- 名称 -->
+      <view class="field" id="field-name">
+        <text class="field-label">菜品名称 <text class="required">*</text></text>
+        <input
+          class="field-input {{errorField === 'name' ? 'input-error' : ''}}"
+          value="{{form.name}}"
+          maxlength="30"
+          placeholder="例如：红烧肉"
+          placeholder-class="field-placeholder"
+          bindinput="onFieldInput"
+          data-field="name"
+        />
+        <text class="form-hint">1~30 个字</text>
+      </view>
+
+      <!-- 分类：预设/既有可点选 + 自定义输入 -->
+      <view class="field" id="field-category">
+        <text class="field-label">分类</text>
+        <view class="chips">
+          <view
+            class="chip {{form.category === item ? 'chip-active' : ''}}"
+            wx:for="{{categoryOptions}}"
+            wx:key="*this"
+            data-name="{{item}}"
+            bindtap="onCategoryTap"
+          >{{item}}</view>
+        </view>
+        <input
+          class="field-input custom-input {{errorField === 'category' ? 'input-error' : ''}}"
+          value="{{form.category}}"
+          maxlength="20"
+          placeholder="或输入自定义分类（最多 20 字）"
+          placeholder-class="field-placeholder"
+          bindinput="onFieldInput"
+          data-field="category"
+        />
+        <text class="form-hint">1~20 个字；留空将保存为「未分类」</text>
+      </view>
+
+      <!-- 标准份数 -->
+      <view class="field" id="field-standardServings">
+        <text class="field-label">标准份数</text>
+        <view class="servings-row">
+          <button class="btn-sm btn-sm-ghost step-btn" bindtap="onServingsMinus">－</button>
+          <input
+            class="field-input servings-input {{errorField === 'standardServings' ? 'input-error' : ''}}"
+            type="number"
+            value="{{form.standardServings}}"
+            maxlength="2"
+            placeholder="1~20"
+            placeholder-class="field-placeholder"
+            bindinput="onServingsInput"
+          />
+          <button class="btn-sm btn-sm-ghost step-btn" bindtap="onServingsPlus">＋</button>
+        </view>
+        <text class="form-hint">这道菜通常够几个人吃（1~20 的整数，默认 1），用于采购折算</text>
+      </view>
+
+      <!-- 难度 -->
+      <view class="field" id="field-difficulty">
+        <text class="field-label">难度</text>
+        <view class="chips">
+          <view
+            class="chip {{form.difficulty === item.value ? 'chip-active' : ''}}"
+            wx:for="{{difficultyOptions}}"
+            wx:key="value"
+            data-value="{{item.value}}"
+            bindtap="onDifficultyTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <!-- 厨具 -->
+      <view class="field" id="field-cookware">
+        <text class="field-label">厨具（选填）</text>
+        <input
+          class="field-input {{errorField === 'cookware' ? 'input-error' : ''}}"
+          value="{{form.cookware}}"
+          maxlength="20"
+          placeholder="例如：砂锅、烤箱"
+          placeholder-class="field-placeholder"
+          bindinput="onFieldInput"
+          data-field="cookware"
+        />
+        <text class="form-hint">最多 20 个字</text>
+      </view>
+    </view>
+
+    <!-- 配料动态行 -->
+    <view class="card mt24" id="field-ingredients">
+      <view class="section-head">
+        <text class="section-title">配料 <text class="section-count">{{form.ingredients.length}} 行</text></text>
+        <button class="link-btn" bindtap="onAddIngredient">＋ 添加配料</button>
+      </view>
+      <text class="card-sub">用量填数字（如 500，可填 0）或文字「适量」；用量为「适量」时单位固定为适量。最多 50 行，空行保存时自动忽略。</text>
+      <view class="ing-list">
+        <view
+          class="ing-row {{item.error ? 'ing-row-error' : ''}}"
+          wx:for="{{form.ingredients}}"
+          wx:key="key"
+          id="ing-row-{{index}}"
+        >
+          <view class="ing-line">
+            <input
+              class="field-input ing-name"
+              value="{{item.name}}"
+              placeholder="配料名称（必填，1~20 字）"
+              placeholder-class="field-placeholder"
+              data-index="{{index}}"
+              data-part="name"
+              bindinput="onIngredientInput"
+            />
+            <button class="btn-sm btn-sm-ghost ing-del" data-index="{{index}}" bindtap="onRemoveIngredient">删除</button>
+          </view>
+          <view class="ing-line ing-line2">
+            <input
+              class="field-input ing-amount"
+              value="{{item.amount}}"
+              placeholder="用量：数字或「适量」"
+              placeholder-class="field-placeholder"
+              data-index="{{index}}"
+              data-part="amount"
+              bindinput="onIngredientInput"
+            />
+            <picker
+              wx:if="{{!item.asNeeded}}"
+              class="ing-unit"
+              mode="selector"
+              range="{{unitOptions}}"
+              value="{{item.unitIndex}}"
+              data-index="{{index}}"
+              bindchange="onUnitChange"
+            >
+              <view class="picker-box unit-box">
+                <text>{{item.unit}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <view wx:else class="picker-box unit-box unit-fixed"><text>适量</text></view>
+          </view>
+          <text class="ing-error" wx:if="{{item.error}}">{{item.error}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 菜品标签 -->
+    <view class="card mt24" id="field-tags">
+      <view class="section-head">
+        <text class="section-title">菜品标签 <text class="section-count">{{form.tags.length}}/10</text></text>
+      </view>
+      <view class="chips">
+        <view
+          class="chip {{item.active ? 'chip-active' : ''}}"
+          wx:for="{{tagOptions}}"
+          wx:key="name"
+          data-name="{{item.name}}"
+          bindtap="onTagPresetTap"
+        >{{item.name}}</view>
+      </view>
+      <view class="add-row">
+        <input
+          class="field-input add-input"
+          value="{{tagInput}}"
+          maxlength="10"
+          placeholder="自定义标签（1~10 字）"
+          placeholder-class="field-placeholder"
+          confirm-type="done"
+          bindinput="onTagInput"
+          bindconfirm="onAddTag"
+        />
+        <button class="btn-sm btn-sm-ghost add-btn" bindtap="onAddTag">添加</button>
+      </view>
+      <text class="form-hint">点选预设或自定义标签；再点一次可取消。最多 10 个，每个 1~10 字。</text>
+    </view>
+
+    <!-- 过敏原 / 忌口标签 -->
+    <view class="card mt24" id="field-dietaryTags">
+      <view class="section-head">
+        <text class="section-title">过敏原 / 忌口标签 <text class="section-count">{{form.dietaryTags.length}}/10</text></text>
+      </view>
+      <view class="chips">
+        <view
+          class="chip chip-allergen {{item.active ? 'chip-active chip-allergen-active' : ''}}"
+          wx:for="{{dietaryOptions}}"
+          wx:key="name"
+          data-name="{{item.name}}"
+          bindtap="onDietaryPresetTap"
+        >{{item.name}}</view>
+      </view>
+      <view class="add-row">
+        <input
+          class="field-input add-input"
+          value="{{dietaryInput}}"
+          maxlength="10"
+          placeholder="自定义过敏原（1~10 字）"
+          placeholder-class="field-placeholder"
+          confirm-type="done"
+          bindinput="onDietaryInput"
+          bindconfirm="onAddDietary"
+        />
+        <button class="btn-sm btn-sm-ghost add-btn" bindtap="onAddDietary">添加</button>
+      </view>
+      <text class="form-hint">选中的过敏原会在列表和详情醒目提示（如「含 蛋奶」）；请按家人情况如实标注。最多 10 个。</text>
+    </view>
+
+    <!-- 错误提示 + 保存 -->
+    <view class="card mt24">
+      <view class="edit-steps" wx:if="{{isEdit && canEdit}}">
+        <button class="btn-secondary" bindtap="onEditSteps">编辑步骤</button>
+        <text class="form-hint">标准步骤需保存菜品后单独编辑，保存本页不会修改步骤。</text>
+      </view>
+      <text class="form-error" wx:if="{{errorMessage}}">{{errorMessage}}</text>
+      <view class="form-actions">
+        <button class="btn-primary" bindtap="onSubmit" disabled="{{saving || uploading}}">{{saving ? '保存中…' : (isEdit ? '保存修改' : '保存菜品')}}</button>
+      </view>
+      <text class="form-hint center-hint" wx:if="{{uploading}}">图片上传中，请稍候再保存</text>
+    </view>
+  </block>
 </view>

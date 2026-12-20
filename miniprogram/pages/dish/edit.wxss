@@ -1,1 +1,271 @@
-/* 菜品编辑页（S2 占位）；实现时优先复用 app.wxss 共享类，仅本页专属样式写在这里 */
+/* P-07 菜品编辑：仅本页专属样式，通用类（page/state-card/card/field 系列/btn 系列/form-error/chips 等）复用 app.wxss */
+
+.required {
+  color: #b83a1f;
+}
+
+/* 分类 / 难度 / 标签 chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 4rpx;
+}
+
+.chip {
+  margin: 12rpx 12rpx 0 0;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f6f1ea;
+  color: #4e5359;
+  font-size: 24rpx;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chip-active {
+  background: #c8502a;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.chip-allergen {
+  background: #fdeeea;
+  color: #a23b22;
+}
+
+.chip-allergen-active {
+  background: #b83a1f;
+  color: #ffffff;
+}
+
+.custom-input {
+  margin-top: 16rpx;
+  height: 80rpx;
+  font-size: 28rpx;
+}
+
+.input-error {
+  border-color: #b83a1f;
+  background: #fff8f5;
+}
+
+/* 图片区（F-14） */
+.image-area {
+  display: flex;
+  align-items: flex-start;
+}
+
+.image-preview-wrap {
+  flex: none;
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 24rpx;
+  overflow: hidden;
+  background: #f6e8df;
+}
+
+.image-preview {
+  display: block;
+  width: 200rpx;
+  height: 200rpx;
+}
+
+.image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-placeholder-text {
+  color: #c8502a;
+  font-size: 84rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.image-side {
+  flex: 1;
+  min-width: 0;
+  margin-left: 24rpx;
+}
+
+.image-hint {
+  margin-top: 0;
+}
+
+.image-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 16rpx;
+}
+
+.image-btn {
+  min-width: 200rpx;
+}
+
+.image-btn[disabled] {
+  opacity: 0.6;
+}
+
+.uploading-row {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+}
+
+.spinner-sm {
+  width: 32rpx;
+  height: 32rpx;
+  border-width: 4rpx;
+}
+
+.uploading-text {
+  margin-left: 12rpx;
+  color: #c8502a;
+  font-size: 24rpx;
+}
+
+.image-note {
+  margin-top: 12rpx;
+  color: #1f7a45;
+}
+
+/* 份数步进器 */
+.servings-row {
+  display: flex;
+  align-items: center;
+}
+
+.step-btn {
+  flex: none;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  padding: 0;
+  font-size: 36rpx;
+  font-weight: 600;
+}
+
+.servings-row .servings-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0 16rpx;
+  text-align: center;
+}
+
+/* 配料动态行 */
+.ing-list {
+  margin-top: 16rpx;
+}
+
+.ing-row {
+  padding: 20rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.ing-row:first-child {
+  padding-top: 8rpx;
+  border-top: none;
+}
+
+.ing-row-error {
+  padding-right: 8rpx;
+  padding-left: 8rpx;
+  border-radius: 16rpx;
+  background: #fff8f5;
+}
+
+.ing-line {
+  display: flex;
+  align-items: center;
+}
+
+.ing-line2 {
+  margin-top: 12rpx;
+}
+
+.ing-name {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 78rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.ing-del {
+  flex: none;
+  min-height: 78rpx;
+  margin-left: 12rpx;
+  padding: 0 22rpx;
+  font-size: 24rpx;
+}
+
+.ing-amount {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 78rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.ing-unit {
+  flex: none;
+  width: 160rpx;
+  margin-left: 12rpx;
+}
+
+.unit-box {
+  height: 78rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.unit-fixed {
+  color: #6b6f76;
+  background: #f6f1ea;
+}
+
+.ing-error {
+  display: block;
+  margin-top: 10rpx;
+  color: #b83a1f;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+/* 标签自定义添加 */
+.add-row {
+  display: flex;
+  align-items: center;
+  margin-top: 16rpx;
+}
+
+.add-input {
+  flex: 1;
+  min-width: 0;
+  height: 76rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.add-btn {
+  flex: none;
+  min-height: 76rpx;
+  margin-left: 12rpx;
+}
+
+/* 底部操作 */
+.edit-steps {
+  margin-bottom: 8rpx;
+}
+
+.edit-steps .form-hint {
+  margin-top: 10rpx;
+}
+
+.center-hint {
+  text-align: center;
+}

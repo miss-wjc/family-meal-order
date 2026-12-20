@@ -1,6 +1,175 @@
+<!-- P-08 菜品步骤编辑页：/pages/dish/steps?dishId=<id> -->
 <view class="page">
-  <view class="state-card">
-    <text class="state-title">步骤编辑（S2 占位页）</text>
-    <text class="state-desc">此页由步骤编辑 UI 车道实现，接口契约见 docs/S2_菜品库与步骤_接口契约_v1.0.md。</text>
+  <!-- 加载中 -->
+  <view class="state-card" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载步骤…</text>
   </view>
+
+  <!-- 错误 + 重试 / 缺参数 -->
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" wx:if="{{dishId}}" bindtap="onRetry">重新加载</button>
+    <button class="{{dishId ? 'btn-secondary' : 'btn-primary'}} state-btn" bindtap="onBack">返回</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 非家庭成员（FORBIDDEN） -->
+  <view class="state-card" wx:elif="{{denied}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">你不在该家庭</text>
+    <text class="state-desc">仅该家庭成员可查看菜品步骤，请联系家庭 Owner 邀请你加入。</text>
+    <button class="btn-primary state-btn" bindtap="onBack">返回</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 菜品不存在 / 已被删除 -->
+  <view class="state-card" wx:elif="{{missing}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{missingTitle}}</text>
+    <text class="state-desc">{{missingText}}</text>
+    <button class="btn-primary state-btn" bindtap="onBackToList">返回菜品库</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 普通家庭成员：只读 / 无权限（不渲染任何可编辑控件，不提供保存） -->
+  <view class="state-card" wx:elif="{{!canEdit}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">仅家庭 Owner 可编辑步骤</text>
+    <text class="state-desc">你当前不是该家庭的 Owner，不能修改{{dish.name ? '「' + dish.name + '」' : '这道菜'}}的烹饪步骤；可以查看菜品详情与标准步骤。</text>
+    <button class="btn-primary state-btn" bindtap="onGoDetail">查看菜品详情</button>
+    <button class="btn-link state-link" bindtap="onBack">返回</button>
+  </view>
+
+  <!-- 正常：可编辑步骤列表 -->
+  <block wx:else>
+    <view class="page-hero">
+      <text class="eyebrow">菜品步骤</text>
+      <text class="page-title">编辑步骤</text>
+      <text class="page-desc">按做菜顺序填写每一步；可调整先后或删除，保存时整体提交。</text>
+    </view>
+
+    <view class="card">
+      <view class="steps-dish-head">
+        <text class="steps-dish-name">{{dish.name}}</text>
+        <text class="badge badge-owner">{{dish.category}}</text>
+      </view>
+      <text class="card-sub">标准份数：{{dish.standardServings}} 人份 · 共 {{steps.length}}/50 步</text>
+      <text class="steps-rule">步骤仅家庭 Owner 可编辑；聚餐里的步骤均为只读快照。</text>
+      <text class="steps-rule-sub">步骤图片暂未开放；已有图片会随保存原样保留，不会丢失。</text>
+    </view>
+
+    <view class="notice-bar" wx:if="{{conflictNotice}}">{{conflictNotice}}</view>
+
+    <!-- 空态：还没有步骤 -->
+    <view class="card mt24" wx:if="{{steps.length === 0}}">
+      <view class="empty-tip">还没有步骤</view>
+      <text class="steps-empty-desc">把这道菜的做法拆成几步，家人照着做更轻松；也可以先保存为空。</text>
+      <button id="btn-add-first" class="btn-primary mt24" bindtap="onAddStep" disabled="{{saving}}">添加第一步</button>
+    </view>
+
+    <!-- 步骤卡片 -->
+    <view
+      wx:for="{{steps}}"
+      wx:key="key"
+      id="step-{{index}}"
+      class="card steps-item {{item.errText || item.errDuration || item.errTip || item.errImage ? 'steps-item-invalid' : ''}}"
+    >
+      <view class="steps-item-head">
+        <view class="steps-no">
+          <view class="steps-no-badge">{{index + 1}}</view>
+          <text>第 {{index + 1}} 步</text>
+        </view>
+        <text class="steps-item-count">{{item.text.length}}/500</text>
+      </view>
+
+      <view class="field field-first">
+        <text class="field-label">步骤说明（必填）</text>
+        <textarea
+          id="text-{{index}}"
+          class="field-textarea steps-textarea"
+          value="{{item.text}}"
+          maxlength="500"
+          auto-height
+          disabled="{{saving}}"
+          placeholder="例如：五花肉切块，冷水下锅焯水"
+          placeholder-class="field-placeholder"
+          bindinput="onTextInput"
+          data-index="{{index}}"
+        />
+        <text class="steps-field-error" wx:if="{{item.errText}}">步骤说明需为 1~500 个字，请填写这一步的做法</text>
+      </view>
+
+      <view class="field">
+        <text class="field-label">预计耗时（可选）</text>
+        <view class="steps-duration-row">
+          <input
+            id="duration-{{index}}"
+            class="field-input steps-duration-input"
+            type="digit"
+            value="{{item.durationMin}}"
+            maxlength="7"
+            disabled="{{saving}}"
+            placeholder="耗时（可选，0~600 分钟）"
+            placeholder-class="field-placeholder steps-duration-ph"
+            bindinput="onDurationInput"
+            data-index="{{index}}"
+          />
+          <text class="steps-duration-unit">分钟</text>
+        </view>
+        <text class="steps-field-error" wx:if="{{item.errDuration}}">步骤耗时需为 0~600 的整数分钟（可留空）</text>
+        <text class="form-hint" wx:else>可留空；填写 0~600 的整数分钟</text>
+      </view>
+
+      <view class="field">
+        <text class="field-label">小贴士（可选）</text>
+        <input
+          id="tip-{{index}}"
+          class="field-input"
+          value="{{item.tip}}"
+          maxlength="200"
+          disabled="{{saving}}"
+          placeholder="小贴士（可选）"
+          placeholder-class="field-placeholder"
+          bindinput="onTipInput"
+          data-index="{{index}}"
+        />
+        <text class="steps-field-error" wx:if="{{item.errTip}}">步骤小贴士最多 200 个字</text>
+        <text class="form-hint" wx:else>{{item.tip.length}}/200</text>
+      </view>
+
+      <text class="steps-field-error" wx:if="{{item.errImage}}">步骤图片地址最多 500 个字，请检查后重试</text>
+
+      <view class="steps-ops">
+        <button
+          id="up-{{index}}"
+          class="steps-op steps-op-ghost"
+          disabled="{{index === 0 || saving}}"
+          bindtap="onMoveUp"
+          data-index="{{index}}"
+        >上移</button>
+        <button
+          id="down-{{index}}"
+          class="steps-op steps-op-ghost"
+          disabled="{{index === steps.length - 1 || saving}}"
+          bindtap="onMoveDown"
+          data-index="{{index}}"
+        >下移</button>
+        <button id="remove-{{index}}" class="steps-op steps-op-danger" disabled="{{saving}}" bindtap="onRemoveStep" data-index="{{index}}">删除</button>
+      </view>
+    </view>
+
+    <!-- 保存区 -->
+    <view class="card mt24">
+      <text class="steps-save-tip">整体保存：所有步骤一次性提交；若家人刚更新过，会请你刷新查看最新，不会自动覆盖你填写的内容。</text>
+      <text class="form-error" wx:if="{{errorMessage}}">{{errorMessage}}</text>
+      <view class="form-actions">
+        <button id="btn-save" class="btn-primary" bindtap="onSave" disabled="{{saving}}">{{saving ? '保存中…' : '保存步骤'}}</button>
+      </view>
+      <button id="btn-add-more" class="btn-secondary mt16" wx:if="{{steps.length > 0}}" bindtap="onAddStep" disabled="{{saving}}">添加一步（{{steps.length}}/50）</button>
+      <text class="muted-text mt16" wx:if="{{steps.length >= 50}}">已达到 50 步上限，如需新增请先删除部分步骤。</text>
+    </view>
+  </block>
 </view>
