@@ -101,7 +101,7 @@ const MESSAGES = {
   INVALID_SERVINGS: '标准份数需为 1~20 的整数',
   INVALID_COOKWARE: '厨具最多 20 个字',
   INVALID_DIFFICULTY: '难度仅支持简单、中等或困难',
-  INVALID_IMAGE_URL: '图片地址最多 500 个字',
+  INVALID_IMAGE_URL: '图片地址不合法，请重新上传',
   INVALID_STEP_LIST: '步骤格式有误，请刷新后重试',
   INVALID_STEP_ORDER: '步骤顺序有误，请刷新后重试',
   INVALID_STEP_TEXT: '步骤说明需为 1~500 个字',

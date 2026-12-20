@@ -3,10 +3,10 @@
 | 项 | 内容 |
 |---|---|
 | 日期 | 2026-12-21 |
-| 阶段 | S1 已完成（tag `v0.1.0-s1`，commit `37fb820`）→ **S2 菜品库与步骤（F-12~F-21 + F-52）** |
-| 唯一接口依据 | `docs/S2_菜品库与步骤_接口契约_v1.0.md`（冻结；本文只定分工与边界，字段/错误码以契约为准） |
+| 阶段 | S1 已完成（tag `v0.1.0-s1`，commit `37fb820`）→ **S2 菜品库与步骤（F-12~F-21 + F-52）**；T-10 已解除（2026-12-21，原生二进制直传 + 短时签名；F-52 按用户决策 A 方案做服务端中转，代码就绪待部署） |
+| 唯一接口依据 | `docs/S2_菜品库与步骤_接口契约_v1.0.md`（文件名不变，内部版本 **v1.1**；冻结；本文只定分工与边界，字段/错误码以契约为准） |
 | 目标 | 多个 AI 同时开工且**零文件重叠、零重复 RPC、零重复样式/规则**；任一 AI 可独立自测后交接，由主控集成验收 |
-| 本轮完成定义 | S2 无图部分 9 项（F-12、F-13、F-15~F-21）通过 SQL 测试 + 模拟器验收并核对 TC；F-14、F-52 因 T-10 上传通道未决**不派发**，验收记录如实标阻塞 |
+| 本轮完成定义 | S2 **10 项**（F-12、F-13、F-14、F-15~F-21）通过 SQL 测试 + 模拟器验收并核对 TC；**F-52**：客户端内容安全适配 + 中转代码/单测/本地 mock 联调完成并纳入验收记录，真实微信官方检测标注「待部署中转（公网+AppSecret 环境变量+合法域名）后真机联调」，不伪造通过 |
 
 ---
 
@@ -14,17 +14,17 @@
 
 | 车道 | AI 角色 | 本轮任务 | 唯一可写范围（其他一律只读） | 任务卡（整份投喂） |
 |---|---|---|---|---|
-| **M0** | 主控 / 集成（本会话） | 契约冻结、共享文件预埋、路由占位、入口、最终集成验收、文档与提交/打标 | `docs/` 全部（除 `docs/tasks/**_AI_任务卡.md` 内文由各自执行者只读）、`miniprogram/app.json`、`miniprogram/app.wxss`、`miniprogram/utils/{rpc,format,session,analytics,cloud,cloud-config}.js`、既有页面 `pages/index|family|meal|join|privacy`、`README.md`、`package.json`、git 操作 | `docs/tasks/S2_00_主控集成_任务卡.md` |
+| **M0** | 主控 / 集成（本会话） | 契约冻结、共享文件预埋、路由占位、入口、最终集成验收、文档与提交/打标 | `docs/` 全部（除 `docs/tasks/**_AI_任务卡.md` 内文由各自执行者只读）、`miniprogram/app.json`、`miniprogram/app.wxss`、`miniprogram/utils/{rpc,format,session,analytics,cloud,cloud-config,storage,image-rules,storage-errors,content-check}.js`、`server/**`、既有页面 `pages/index|family|meal|join|privacy`、`README.md`、`package.json`、git 操作 | `docs/tasks/S2_00_主控集成_任务卡.md` |
 | **L1** | 数据层 AI（DB） | S2 5 个 RPC 迁移 + ACL + SQL 事务测试；**唯一允许写云数据库的 AI** | `db/**`（新建目录：迁移 SQL、测试 SQL、README）；云数据库 `migrate/write` 仅限 S2 5 个函数相关迁移与事务回滚测试 | `docs/tasks/S2_01_数据层AI_任务卡.md` |
-| **L2** | 菜品库 UI AI | P-06 列表、P-07 编辑、P-09 详情；F-12/13/15/16/17/18；`dish-validate` 纯函数与单测 | `miniprogram/pages/dish/{library,edit,detail}.{js,json,wxml,wxss}`、`miniprogram/utils/dish-validate.js`、`tests/unit/dish-validate.test.js` | `docs/tasks/S2_02_菜品库UI_AI_任务卡.md` |
+| **L2** | 菜品库 UI AI | P-06 列表、P-07 编辑（含 **F-14 图片上传/替换/预览**）、P-09 详情（签名图展示）；F-12/13/14/15/16/17/18；`dish-validate` 纯函数与单测 | `miniprogram/pages/dish/{library,edit,detail}.{js,json,wxml,wxss}`、`miniprogram/utils/dish-validate.js`、`tests/unit/dish-validate.test.js` | `docs/tasks/S2_02_菜品库UI_AI_任务卡.md` |
 | **L3** | 步骤编辑 UI AI | P-08 步骤编辑；F-19/20/21；`step-validate` 纯函数与单测 | `miniprogram/pages/dish/steps.{js,json,wxml,wxss}`、`miniprogram/utils/step-validate.js`、`tests/unit/step-validate.test.js` | `docs/tasks/S2_03_步骤编辑UI_AI_任务卡.md` |
-| **L4** | 验收 QA AI | 独立验收：TC 清单、SQL 读核对、模拟器端到端复验、缺陷回报与验收记录 | `docs/S2_菜品库与步骤_验收记录.md`、`.workbuddy/s2_qa_*.jpg`（截图，git 忽略） | `docs/tasks/S2_04_验收QA_AI_任务卡.md` |
+| **L4** | 验收 QA AI | 独立验收：TC 清单、SQL 读核对、模拟器端到端复验、缺陷回报与验收记录（含 F-14 实测与 F-52 mock/代码核对） | `docs/S2_菜品库与步骤_验收记录.md`、`.workbuddy/s2_qa_*.jpg`（截图，git 忽略） | `docs/tasks/S2_04_验收QA_AI_任务卡.md` |
 
 ### 本轮不派发（防止越界/返工）
 
 | 项 | 原因 | 何时启动 |
 |---|---|---|
-| F-14 菜品图片上传、F-52 图片内容安全 | T-10 未解除：SDK `createMiniProgramFetch` 不支持二进制 body；用户此前明确「T-10 先不管」 | 用户就上传通道做出决策后（见文末决策请求） |
+| F-52 真实微信官方检测联调 | 客户端适配与中转代码已完成；**中转尚未部署公网、无真实 AppSecret 环境联调**；F-52 不阻塞 L1~L3 代码开发，验收记录如实标「待部署联调」 | 用户部署 `server/content-check-relay/` 并回填 `cloud-config.contentCheckEndpoint` / request 合法域名后，主控真机/体验版补验 |
 | S3 菜单快照/关联（F-22/F-23）、S4 点单与汇总、S5 采购、S6 厨房与导出 | 依赖 S2 先验；本轮只做 S2。`utils/rules/*` 已有快照/采购纯函数，**不得提前实现**；RPC 名称见 `docs/D1_数据层与权限映射.md` §7.4 预留，其他 AI 不得抢跑 | S2 验收后按下一波分工表派发（§七） |
 
 ---
@@ -32,7 +32,7 @@
 ## 二、不互相干扰的硬规则（所有 AI 必守）
 
 1. **单写者原则**：只写自己车道列出的文件；严禁改别人车道、M0 共享文件、既有页面、既有测试、`docs/` 冻结文档。发现别处有 bug → **不直接改**，在回报里写「文件 + 现象 + 建议」，交主控路由给对应 owner。
-2. **共享文件清单（只读，改了即冲突/返工）**：`miniprogram/app.json`、`miniprogram/app.wxss`、`miniprogram/utils/rpc.js`、`format.js`、`session.js`、`analytics.js`、`cloud.js`、`cloud-config.js`、`miniprogram/utils/rules/**`、`pages/index/**`、`pages/family/**`、`pages/meal/**`、`pages/join/**`、`pages/privacy/**`、`docs/PRD*`、`docs/P0任务清单*`、`docs/项目档案.md`、`docs/D1_数据层与权限映射.md`、`docs/S1_*`、`README.md`、`package.json`、`project.config.json`、`tests/unit/{meal-state,permission,purchase-rules,snapshot-rules}.test.js`、`tests/smoke/**`。
+2. **共享文件清单（只读，改了即冲突/返工）**：`miniprogram/app.json`、`miniprogram/app.wxss`、`miniprogram/utils/rpc.js`、`format.js`、`session.js`、`analytics.js`、`cloud.js`、`cloud-config.js`、`storage.js`、`image-rules.js`、`storage-errors.js`、`content-check.js`、`server/**`、`miniprogram/utils/rules/**`、`pages/index/**`、`pages/family/**`、`pages/meal/**`、`pages/join/**`、`pages/privacy/**`、`docs/PRD*`、`docs/P0任务清单*`、`docs/项目档案.md`、`docs/D1_数据层与权限映射.md`、`docs/S1_*`、`README.md`、`package.json`、`project.config.json`、`tests/unit/{meal-state,permission,purchase-rules,snapshot-rules,image-rules,content-relay}.test.js`、`tests/smoke/**`。
    - 现有 `pages/dish/*` 四个占位页（library/edit/detail/steps）已由主控预埋：**L2 覆盖 library/edit/detail，L3 覆盖 steps，互不越界**；`app.json` 已注册 4 个路由，不得再动。
 3. **契约冻结**：RPC 名、参数名、返回字段、错误码、路由/query 参数、字段归一化只以 `docs/S2_菜品库与步骤_接口契约_v1.0.md` 为准。不得自行加 RPC/字段/错误码/页面；发现契约缺口 → 立即在回报中列「阻塞项」，等主控发契约 v1.x 再续，不先斩后奏。
 4. **git 红线**：只有主控执行 `git add/commit/tag/checkout/reset/clean/stash`。其他 AI **禁止任何 git 写操作**（可 `git status/diff -- <自己的文件>` 只读自查），避免同一工作树暂存区互相污染。主控在闸门处统一提交。
@@ -50,6 +50,7 @@
 7. **不重复造轮子**：
    - 先读 `miniprogram/utils/rpc.js`（`rpc`/`messageOf`/`codeOf`）、`utils/format.js`（`initialOf`/`formatDateTime`）、`utils/rules/*`、`app.wxss` 既有共享类（见契约 §五.2）、既有页面 `pages/family/home.*` 与 `pages/meal/edit.*` 的写法，再动笔。
    - 页面只新增本页专属样式；不得改 `app.wxss`；不得复制一套 `rpc`/format/按钮全宽覆盖。
+   - 图片上传/签名/清理一律调用主控已提供的 `utils/storage.js`（`pickAndUploadDishImage` / `signDishImage` / `removeStoragePaths`）与 `utils/storage-errors.js`（`storageMessageOf`），**不得**自行写 `wx.request` 传存储、`cloud.storage.*`、压缩或内容安全逻辑；路径校验用 `utils/image-rules.js` 的 `isStoragePath`。
    - 纯函数按契约 §六分文件：L2 只写 `dish-validate.js`，L3 只写 `step-validate.js`；不互相引用对方文件（步骤页只依赖自身与 RPC）。
    - 客户端校验用于提示，服务端校验是权威；两侧规则以契约为同一份口径，不各写各的。
 8. **进度与交接**：开工时先读本卡 + 契约 + 相关冻结文档，再动手。完成后给一段回报（格式见每张任务卡「回报模板」），主控按闸门验收。中途被契约/依赖阻塞 → 立刻说明「卡在哪、需要什么」，不擅自扩权，不“顺手改一下别人的文件”。
@@ -64,7 +65,10 @@
 | 4 个可编译占位页（含各自路由 query 解析骨架） | `miniprogram/pages/dish/{library,edit,detail,steps}.{js,json,wxml,wxss}` | ✅（L2/L3 覆盖实现） |
 | S2 错误码 + 中文文案（19 个） | `miniprogram/utils/rpc.js` `KNOWN_CODES` / `MESSAGES` | ✅ |
 | 家庭主页「家庭菜品库」入口 → `/pages/dish/library?familyId=` | `miniprogram/pages/family/home.{js,wxml}` | ✅（M0 所有，其他 AI 不改） |
-| 接口契约 v1.0 / 分工协议 / 5 份任务卡 | `docs/S2_菜品库与步骤_接口契约_v1.0.md`、本文、`docs/tasks/S2_*.md` | ✅ |
+| 接口契约 v1.1 / 分工协议 / 5 份任务卡 | `docs/S2_菜品库与步骤_接口契约_v1.0.md`（v1.1）、本文、`docs/tasks/S2_*.md` | ✅ |
+| **T-10 解除：图片上传链路（主控已实现并模拟器实测）** | `miniprogram/utils/{image-rules,storage-errors,storage,content-check}.js`；`storage.js` 提供 `pickAndUploadDishImage` / `signDishImage` / `removeStoragePaths` / `processImageFile` / `uploadProcessedDishImage` | ✅（L2 只读调用） |
+| **F-52 中转（A 方案）** | `server/content-check-relay/{server.js,README.md}` + `tests/unit/content-relay.test.js`；`cloud-config.js` 预留 `contentCheckEndpoint`/`contentCheckToken`（默认空） | ✅ 代码/单测；⬜ 待公网部署与真实微信接口联调 |
+| 图片/中转单测 | `tests/unit/image-rules.test.js`（9 项）、`tests/unit/content-relay.test.js`（7 项） | ✅（全量 46 通过 / 0 失败 / 11 todo） |
 
 > 主控提交见 git log（本文件所在提交）；此后任何 AI 不得把占位页改回/删除。
 
@@ -83,7 +87,7 @@ Wave1 并行（同时开工）
         │
 闸门 G1（数据层就绪，主控核对）
   - db/ 迁移与测试文件齐；public 函数 34→39；5 个函数 SECURITY DEFINER + search_path + ACL(authenticated only)
-  - SQL 测试至少 4 组通过（S2_CORE / VALIDATE / PERM / LIMIT）+ 回滚后 dishes 行数净增 0；S1 既有数据未变
+  - SQL 测试至少 4 组通过（S2_CORE / VALIDATE / PERM / LIMIT；含 `imageUrl` 合法 path 与非法 path 校验）+ 回滚后 dishes 行数净增 0；S1 既有数据未变
   - 主控放行后 L2/L3 才把“模拟器联测”算通过（此前只能用占位/静态/单测结果，回报需区分）
         │
 闸门 G2（UI 就绪 + 集成）
@@ -93,7 +97,7 @@ Wave1 并行（同时开工）
 闸门 G3（QA 独立验收，主控在旁支持）
   - QA 按 `docs/S2_菜品库与步骤_验收记录.md` 跑端到端并贴 TC-DISH 结果；缺陷回主控路由修复再复验
   - 主控更新 docs/P0任务清单、项目档案、D1 文档、README、记忆日志；清理 S2 测试家庭；提交
-  - S2 无图 9 项可标 ✅；F-14/F-52 标 ⛔待 T-10 决策（不伪造完成）；正式 tag 待用户确认收口口径
+  - S2 10 项（F-12~F-21，含 F-14）可标 ✅；F-52 标「客户端+中转代码/mock 已验证，真实官方检测待部署中转联调」；正式 tag 待用户确认收口口径
 ```
 
 ---
@@ -146,9 +150,9 @@ Wave1 并行（同时开工）
 
 ---
 
-## 八、遗留决策（交给用户，不在本轮 AI 范围）
+## 八、遗留事项（T-10 已解除，记录在案）
 
-- **T-10 / F-14 / F-52**：上传通道三选一（需你确认后再派发，否则 S2 保持「无图 9/11」）：
-  1. 继续等/复测 SDK 是否支持二进制上传（当前 dev & latest 均不支持 `ArrayBuffer` body）；
-  2. 改走其他经批准的上传路径（如自有/托管对象存储签名直传，需评估密钥与成本）；
-  3. 首版接受无图（菜品/步骤用首字占位），把 F-14/F-52 降级移入 P1 并登记档案（触发 PRD 第 12 节降级阶梯第 5/6 项，需你确认）。
+- **T-10 已解除（2026-12-21，用户确认）**：不改等 SDK（latest/dev `0.1.4` 仍不支持二进制 body），改用原生 `wx.request` ArrayBuffer 直传云存储网关（实测 200）+ `createSignedUrl` 短时签名（实测可读可解码）+ `remove` 清理；已封装 `utils/storage.js`，`imageUrl` 存对象 path（契约 v1.1）。F-14 纳入 L2。
+- **F-52 待部署（用户选 A：服务端中转）**：`server/content-check-relay/` + 客户端适配 + 单测 + 本地 mock 联调已完成；**待办（用户/主控）**：① 公网部署中转并配置 `WX_APPID`/`WX_APPSECRET`（仅服务端环境变量）② `cloud-config.contentCheckEndpoint` 填中转地址 ③ 公众平台加 request 合法域名 ④ 真机/体验版实测官方检测通过/拒绝路径。未部署前体验版/正式版 fail-closed 阻断图片上传（开发版仅放行联调并 `console.warn`）。
+- **跨账号读取验证**：`shared/<uid>/...` 是否允许其他已登录家庭成员签名读取，本机单账号无法覆盖；体验版前用真实第二账号复验（若被拒需调整存储策略）。
+- **TC-NET-004 进度条**：原生 `wx.request` 无进度回调，当前上传为「上传中」态 + 失败可重试保留表单；如需百分比进度需改上传方式（如 `wx.uploadFile` 分片评估），待后续决定。

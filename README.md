@@ -2,7 +2,7 @@
 
 面向家庭聚餐的轻量协作工具：只解决「点菜收集 / 采购汇总 / 烹饪步骤查看」三件事。按 PRD v1.1 范围冻结版（已签字）开发，发布计划为**体验版优先**（不备案、不审核）。
 
-## 当前状态（2026-12-21 00:05 更新：S1 已完成）
+## 当前状态（2026-12-21 00:40 更新：T-10 已解除，S2 可含图片开工）
 
 | 项 | 状态 |
 |---|---|
@@ -13,18 +13,20 @@
 | D1 客户端 | ✅ `utils/cloud.js`（单例 + 诊断适配）、`utils/analytics.js`、首页（隐私弹窗 → 登录 → 头像昵称 → 我的家庭空态）、隐私页（含注销）；npm 构建 SDK `0.1.4-dev.7a7e653.202612091055` 通过 |
 | 登录 | ✅ 已打通（用户 23:24 完成小程序绑定）：`wx.login → signInWithWechat` 成功，`analytics_events` 写入 `login`（`user_id = wx:oXbhPxpJfMzirvS0kjhW2E90YYak`），`users` 建档；`reLaunch` 会话恢复直接进首页；失败分支正确停在「登录失败 / 重试登录」 |
 | 运行态权限与资料 | ✅ 真实 JWT：首页 `families` 查询返回 `[]` 空态（RLS 读放行）；`from('families').insert` 被拒 `DATABASE_42501`；昵称保存 `users.nickname = '云上小家'`（`app_login` upsert） |
-| 头像上传（遗留 T-10） | ⛔ 平台 SDK 限制：`cloud.storage.upload` 在小程序端报「暂不支持非字符串 body（ArrayBuffer/FormData 待补）」（dev 与 latest `0.1.4` 均如此），`metadata` 选项还会触发 `btoa is not defined`（已去掉 `metadata`）；头像上传 / `createSignedUrl` 显示待 SDK 支持后补验，不影响 D1 其余验收 |
+| 图片上传（T-10 已解除） | ✅ D13（2026-12-21）：SDK `0.1.4` 仍不支持二进制 body，改用原生 `wx.request` ArrayBuffer 直传 `/.cloud/storage/object/runtime/<path>`（实测 200）+ SDK `createSignedUrl`/`remove`；`utils/storage.js` 封装选图→压缩（长边≤1280、≤500KB，最多 6 次）→内容安全→上传→签名→清理；`dishes.image_url` 存对象 path（契约 v1.1）；模拟器实测上传/签名/`getImageInfo` 解码/删除后失效/越权路径/坏文件/本地 mock 中转拦截 |
+| F-52 图片内容安全（A 方案） | 🟨 代码/单测/mock 完成，待部署：`utils/content-check.js` + `server/content-check-relay/`（零依赖 Node 中转微信 `img_sec_check`）；未配置中转时开发版放行并 warn、体验版/正式版 fail-closed；待公网部署中转（`WX_APPID`/`WX_APPSECRET` 服务端环境变量）→ 回填 `cloud-config.contentCheckEndpoint` → request 合法域名 → 真机联调 |
+| 头像上传 | 🟨 通道已就绪（同上 `utils/storage.js`），F-01 使用微信官方头像昵称填写能力，头像文件上传非 P0 必需；如需上传可复用同一工具 |
 | 小程序骨架 | ✅ `miniprogram/` 基于内置模板 `workbuddy-native-basic@1.0.0`，9 个文件 sha256 与 manifest 全部一致（展开过程见下） |
 | 微信开发者工具 | ✅ 已接通：`D:\微信web开发者工具`（v2.02.2612010），服务端口开（22818），已登录，skill v0.3.16；模拟器验证隐私弹窗 / 同意 / 拒绝 / 登录失败态 / 登录成功 / 会话恢复 / 昵称保存 |
 | 小程序 AppID | ✅ 已完成绑定：**`wx8bf6454572e6bffa`**（绑定流程于 23:21 自动写入 `miniprogram/project.config.json`；早前按用户提供写入的 `wx7f4cf718beb0cea0` 已被替换，以工程当前值为准）；projectname `family-meal-order`，本地 `urlCheck:false`；真机/体验版前需配置 request 合法域名 `https://mp-api.app.workbuddy.host` |
 | 版本基线 | ✅ git 已初始化，`a0eb768` + tag `v0.1.0-baseline`；**D1 完成：tag `v0.1.0-d1`；S1 完成：tag `v0.1.0-s1`**（已忽略 node_modules / miniprogram_npm / project.private.config.json / .workbuddy） |
-| 规则纯函数层 | ✅ `miniprogram/utils/rules/`（采购折算 / 状态机 / 快照 / 权限矩阵）：`node --test tests/unit/*.test.js` → **30 通过 / 0 失败 / 11 todo**（todo 为服务端越权 10 条 + 并发 1 条，已在 SQL 事务测试中覆盖对应断言） |
+| 规则与图片单测 | ✅ `miniprogram/utils/rules/`（30 项）+ `tests/unit/image-rules.test.js`（9 项）+ `tests/unit/content-relay.test.js`（7 项）：`node --test tests/unit/*.test.js` → **46 通过 / 0 失败 / 11 todo**（todo 为服务端越权 10 条 + 并发 1 条，已在 SQL 事务测试中覆盖对应断言） |
 | 测试 / 上线方案 | ✅ 已出：`docs/测试保障方案_v1.0.md`、`docs/上线发布方案_v1.1_体验版优先.md` |
 | **S1 数据层** | ✅ `meal_members.removed_at`；`can_view_meal` / `is_meal_manager` 按 S1 口径调整；新增 21 个 RPC（家庭：`create_family`、`preview_family_invite`、`join_family`、`reset_family_invite_code`、`remove_family_member`、`transfer_family_owner`、`leave_family`、`get_family_home`、`list_family_meals`；聚餐：`create_meal`、`update_meal`、`set_meal_status`、`archive_meal`、`sweep_meals`、`preview_meal_invite`、`join_meal`、`get_meal_detail`、`remove_meal_member`、`transfer_meal_owner`、`reset_meal_invite_code`、`list_deleted_meals`）+ 改造 `delete_meal`/`restore_meal`/`submit_order`/`generate_shopping_list`；4 组 SQL 事务测试（FAMILY/MEAL/STATE/ORDER_GATE）全通过且回滚零残留 |
 | **S1 客户端** | ✅ 7 个新页面：`family/create`（P-02）、`family/home`（P-03）、`family/members`（P-05）、`meal/create`（P-10）、`meal/edit`、`meal/home`（P-11）、`join/join`（P-04，直达隐私门 + 家庭/聚餐邀请确认）；共享工具 `utils/rpc.js`（错误码→中文文案）、`utils/format.js`、`utils/session.js`；首页接入家庭点击/创建入口/懒归档 `sweep_meals`；`app.wxss` 抽共享样式并覆盖微信 button 默认宽度 |
 | **S1 验证** | ✅ 模拟器 24 步端到端：创建家庭 → 家庭主页 → 成员管理（移除弹窗）→ 创建聚餐 → 编辑 → 结束点单（弹窗）→ 编辑被拒 → 重开 → 归档 → 重开被拒 → 删除 → 最近删除恢复 → 重置邀请码 → 旧码失效 → 直达隐私门 → 加入家庭/加入聚餐（临时第二用户行，验证后已清理）→ 只读/失效/已删/非家庭分支 → 分享路径；埋点 `family_create`/`meal_create`/`family_join`/`meal_join`/`join_fail` 落库；详见 `docs/S1_家庭与聚餐_验收记录.md` |
-| **S1 遗留（不阻塞）** | 真机/体验版与真实第二账号运行态（需配置 request 合法域名）；TC-MEAL-010 真并发压测（留待 S4）；原生模态框确认按钮自动化点击受限（确认分支由页面方法直调验证）；T-10 未处理（用户已明确先不管） |
-| **S2 并行准备（2026-12-21）** | ✅ `docs/S2_菜品库与步骤_接口契约_v1.0.md`（5 RPC / 19 错误码 / 路由 / 埋点）与 `docs/多AI并行开发_任务分工_v1.0.md`（4 车道 + 5 份任务卡 `docs/tasks/`）；`app.json` 已注册 4 个菜品路由（`pages/dish/library|edit|detail|steps`，占位页可编译）；`utils/rpc.js` 已补 S2 错误码文案；家庭主页已加「进入菜品库」入口；L1 数据层 / L2 菜品库 UI / L3 步骤编辑 UI / L4 QA 待并行开工；F-14/F-52 图片上传待 T-10 决策不派发 |
+| **S1 遗留与 T-10** | S1 遗留（不阻塞）：真机/体验版与真实第二账号运行态（需配置 request 合法域名）；TC-MEAL-010 真并发压测（留待 S4）；原生模态框确认按钮自动化点击受限（确认分支由页面方法直调验证）。**T-10 已解除**（见上）；新增待办：`shared/` 跨账号签名读权限待真实第二账号复验；真实 5MB 相册图压缩与选图器待真机；TC-NET-004 无百分比进度（原生 `wx.request` 无进度回调，仅上传中态+失败可重试） |
+| **S2 并行准备（2026-12-21，契约 v1.1）** | ✅ `docs/S2_菜品库与步骤_接口契约_v1.0.md`（内部 v1.1：5 RPC / 19 错误码 / 路由 / 埋点 / **`imageUrl` 存存储 path 校验 + §2.5 图片口径**）与 `docs/多AI并行开发_任务分工_v1.0.md`（4 车道 + 5 份任务卡 `docs/tasks/`）；`app.json` 已注册 4 个菜品路由（`pages/dish/library|edit|detail|steps`，占位页可编译）；`utils/rpc.js` 已补 S2 错误码文案；家庭主页已加「进入菜品库」入口；**主控已预埋 `utils/{image-rules,storage-errors,storage,content-check}.js` 与 `server/content-check-relay/`**；L1 数据层 / L2 菜品库 UI（含 F-14 上传）/ L3 步骤编辑 UI / L4 QA 可并行开工 |
 
 ## 目录
 
@@ -55,16 +57,21 @@
 │  ├─ pages/join/               # 邀请加入确认页：家庭/聚餐、隐私门、失效/移除/非家庭/只读分支（S1）
 │  ├─ pages/privacy/            # 隐私保护指引 + 注销账号入口
 │  ├─ utils/cloud.js            # 云 SDK 单例（publicConfig 初始化 + 诊断适配）
-│  ├─ utils/cloud-config.js     # 公开配置（endpoint / publishableKey）
+│  ├─ utils/cloud-config.js     # 公开配置（endpoint / publishableKey / contentCheckEndpoint / contentCheckToken）
 │  ├─ utils/analytics.js        # 埋点统一入口（track_event RPC）
-│  ├─ utils/rpc.js              # RPC 封装 + 错误码→中文文案（S1）
+│  ├─ utils/rpc.js              # RPC 封装 + 错误码→中文文案（S1，已含 S2 19 个错误码）
 │  ├─ utils/format.js           # 时间/状态徽标/首字头像格式化（S1）
 │  ├─ utils/session.js          # 隐私同意标记 + 直达页静默登录（S1）
-│  ├─ utils/rpc.js              # RPC 封装 + 错误码→中文文案（S1，已含 S2 19 个错误码）
+│  ├─ utils/image-rules.js      # 图片类型/压缩计划/存储路径/ArrayBuffer 判定纯函数（T-10）
+│  ├─ utils/storage-errors.js   # 上传/存储/内容安全错误码中文文案（T-10）
+│  ├─ utils/storage.js          # 选图→压缩→内容安全→原生二进制直传→签名→清理（T-10）
+│  ├─ utils/content-check.js    # F-52 客户端内容安全适配（中转调用；dev 未配置放行，trial/release fail-closed）
 │  └─ utils/rules/              # 纯函数规则层（purchase / meal-state / snapshot / permission）
+├─ server/
+│  └─ content-check-relay/      # F-52 内容安全中转（零依赖 Node：微信 img_sec_check，token 缓存/刷新/mock，含 README）
 ├─ tests/
 │  ├─ README.md
-│  ├─ unit/                     # 纯函数单测（既有 30 通过 / 0 失败 / 11 todo；S2 增 dish-validate、step-validate 用例）
+│  ├─ unit/                     # 纯函数/中转单测（46 通过 / 0 失败 / 11 todo；含 image-rules 9 + content-relay 7）
 │  └─ smoke/                    # 提测冒烟清单（9 步）
 ├─ scripts/
 │  ├─ demo-data.js              # 演示数据（演示家庭 / 3 道菜 / 2 条点单）
@@ -75,11 +82,11 @@
 
 ## 怎么继续
 
-1. **下一阶段 S2（菜品库与步骤，11 项 F-12~F-21 + F-52）· 多 AI 并行**：先读 `docs/多AI并行开发_任务分工_v1.0.md` 与 `docs/S2_菜品库与步骤_接口契约_v1.0.md`；按 `docs/tasks/S2_01~04_*.md` 分别投喂 L1 数据层 / L2 菜品库 UI / L3 步骤编辑 UI / L4 验收 QA 四个 AI（各卡有唯一可写范围、禁改清单、自测与回报模板）。S1 已通过验收（tag `v0.1.0-s1`，证据见 `docs/S1_家庭与聚餐_验收记录.md`）。F-14/F-52 图片上传因 T-10 未决策暂不派发；真机/第二账号运行态越权复测与 TC-MEAL-010 并发压测按 S1 记录留待后续补做。
-2. **真机 / 体验版域名**：微信公众平台 → 开发管理 → 开发设置 → 服务器域名，把 `https://mp-api.app.workbuddy.host` 加入 request 合法域名（开发者工具本地用 `urlCheck:false`，仅在模拟器有效）。
-3. **遗留 T-10（不阻塞 S1，S2 图片前需决策）**：每次升级云 SDK 后复测「`cloud.storage.upload` → `createSignedUrl` → `remove`」；SDK 支持二进制 body 前，头像上传保持失败提示（`profile_save_fail` 埋点），菜品图片等存储功能在 S2 开工前需先确认上传路径。
+1. **下一阶段 S2（菜品库与步骤，11 项 F-12~F-21 + F-52，契约 v1.1）· 多 AI 并行**：先读 `docs/多AI并行开发_任务分工_v1.0.md` 与 `docs/S2_菜品库与步骤_接口契约_v1.0.md`（内部 v1.1）；按 `docs/tasks/S2_01~04_*.md` 分别投喂 L1 数据层 / L2 菜品库 UI（含 F-14 图片上传）/ L3 步骤编辑 UI / L4 验收 QA 四个 AI（各卡有唯一可写范围、禁改清单、自测与回报模板）。S1 已通过验收（tag `v0.1.0-s1`，证据见 `docs/S1_家庭与聚餐_验收记录.md`）。F-14 上传通道已就绪；F-52 真实官方检测待部署中转联调；真机/第二账号运行态与 TC-MEAL-010 并发压测按 S1 记录留待后续补做。
+2. **真机 / 体验版域名**：微信公众平台 → 开发管理 → 开发设置 → 服务器域名，把 `https://mp-api.app.workbuddy.host`（以及 F-52 部署后的中转域名）加入 request 合法域名（开发者工具本地用 `urlCheck:false`，仅在模拟器有效）。
+3. **F-52 中转部署（待用户/主控）**：按 `server/content-check-relay/README.md` 公网部署（`WX_APPID`/`WX_APPSECRET` 仅服务端环境变量）→ 回填 `miniprogram/utils/cloud-config.js` 的 `contentCheckEndpoint`（可选 `contentCheckToken` 对应 `RELAY_TOKEN`）→ 合法域名 → 真机/体验版实测官方检测通过与拒绝。
 4. **读文档**：`docs/S1_家庭与聚餐_验收记录.md`（S1 RPC/权限/验证）、`docs/D1_数据层与权限映射.md`（表/RLS/RPC、25 行权限对照）与 `docs/项目指令定稿_v1.0.md`。
-5. **纯函数单测**：`node --test tests/unit/*.test.js` → 30 通过 / 0 失败 / 11 todo。
+5. **纯函数单测**：`node --test tests/unit/*.test.js` → 46 通过 / 0 失败 / 11 todo。
 6. **本地验证工程**：`D:/微信web开发者工具/wechatide.cmd -c WorkBuddy simulator_refresh --project "P:/Program Files/2026-12-20-21-05-10/miniprogram"`。
 
 ## 骨架展开说明（环境偏差记录）
@@ -89,7 +96,8 @@
 ## 相关文档
 
 - 范围口径：`docs/PRD_v1.1_范围冻结版.md`
-- 决策与债务：`docs/项目档案.md`（D1~D12、E-01、T-01~T-10）
+- 决策与债务：`docs/项目档案.md`（D1~D13、E-01、T-01~T-10；T-10 已解除）
+- F-52 中转部署：`server/content-check-relay/README.md`
 - D1 数据层与权限：`docs/D1_数据层与权限映射.md`
 - S1 家庭与聚餐验收：`docs/S1_家庭与聚餐_验收记录.md`
 - S2 接口契约（冻结）：`docs/S2_菜品库与步骤_接口契约_v1.0.md`
