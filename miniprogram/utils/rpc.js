@@ -60,6 +60,10 @@ const KNOWN_CODES = [
   // S3 菜单快照与锁定（契约 v1.0；由主控统一维护，其他 AI 不改本文件）
   'MENU_LOCKED',
   'DISH_NOT_IN_MENU',
+  // S4 点单与汇总（契约 v1.0；由主控统一维护，其他 AI 不改本文件）
+  'INVALID_QUANTITY',
+  'INVALID_DISH_IDS',
+  'ORDER_NOT_FOUND',
 ];
 
 const MESSAGES = {
@@ -116,6 +120,10 @@ const MESSAGES = {
   // S3 菜单快照与锁定
   MENU_LOCKED: '已点单，菜单已锁定，仅可新增新菜',
   DISH_NOT_IN_MENU: '这道菜不在本餐菜单中，请刷新后重试',
+  // S4 点单与汇总
+  INVALID_QUANTITY: '数量需为 1~20 的整数',
+  INVALID_DISH_IDS: '菜品编号列表有误，请刷新后重试',
+  ORDER_NOT_FOUND: '这条点单不存在，请刷新后重试',
   UNKNOWN: '网络不太好，请重试',
 };
 

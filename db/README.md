@@ -217,3 +217,56 @@ ORDER BY p.proname;
 SELECT count(*) AS s3_users_left FROM public.users WHERE id LIKE 'wx:s3-%';
 SELECT id, name, owner_id, invite_code, deleted_at FROM public.families WHERE id = 11;
 ```
+
+---
+
+## S4 点单与汇总（迁移已落盘，**待云端部署与实测**）
+
+> 接口唯一依据：`docs/S4_点单与汇总_接口契约_v1.0.md`（冻结 v1.0）。本目录追加 S4 的 **4 个 RPC 迁移**、**1 个函数级 ACL** 与 **1 组 SQL 事务级测试**；不改表结构、不改 RLS、不改 S1/S2/S3 既有函数（含 `submit_order`/`generate_shopping_list`/`list_meal_menu`）；`public` 函数总数 43 → **47**。首单锁菜单仍由既有 `submit_order` 实现，S4 不改。
+> 复用既有 `submit_order`（点单 upsert）与 `list_meal_menu`（菜单+orderedQty）；新增 `get_dish_cook_counts`（做过次数只读）、`delete_my_order`（删自己单）、`remove_member_order`（Owner 删他人单，F-34）、`list_order_summary`（按菜/按人汇总只读，含 `viewer`）。
+
+### S4 文件清单
+```text
+db/migrations/
+├─ s4_01_get_dish_cook_counts.sql     # 只读聚合：closed/archived + enabled + 家庭隔离，上限 100
+├─ s4_02_delete_my_order.sql          # 删自己单 + summary_version+1
+├─ s4_03_remove_member_order.sql      # Owner 删他人单（F-34）
+├─ s4_04_list_order_summary.sql       # 按菜/按人汇总 + viewer + 推荐数
+└─ s4_05_acl.sql                      # 函数级 ACL：anon 无、authenticated EXECUTE
+db/tests/
+└─ s4_core_test.sql                   # 事务回滚测试，结尾 RAISE EXCEPTION 'S4_CORE_PASS'（库净增 0）
+```
+
+### S4 应用顺序（云数据库，`migrate` 模式，逐条单语句）
+1. `s4_01_get_dish_cook_counts.sql`
+2. `s4_02_delete_my_order.sql`
+3. `s4_03_remove_member_order.sql`
+4. `s4_04_list_order_summary.sql`
+5. `s4_05_acl.sql`
+6. 事务测试：`s4_core_test.sql`（末尾 `S4_CORE_PASS` 触发回滚，库净增 0）
+7. 只读核对（见下）：函数总数 47、4 函数属性与 ACL 正确、表/RLS 未变、测试用户净增 0、演示家庭 #11 原样。
+
+### S4 核对 SQL（只读，`mode = "read"`）
+```sql
+-- 1) public 函数总数（应为 47）
+SELECT count(*) AS public_fn_count FROM pg_proc WHERE pronamespace = 'public'::regnamespace;
+
+-- 2) 4 个 S4 函数属性 + ACL
+SELECT p.proname,
+       pg_get_function_identity_arguments(p.oid) AS args,
+       p.prosecdef,
+       p.proconfig,
+       has_function_privilege('anon', p.oid, 'EXECUTE')          AS anon_exec,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth_exec
+FROM pg_proc p
+WHERE p.pronamespace = 'public'::regnamespace
+  AND p.proname IN ('get_dish_cook_counts','delete_my_order','remove_member_order','list_order_summary')
+ORDER BY p.proname;
+-- 期望：每行 prosecdef=true、proconfig=["search_path=public, pg_temp"]、anon_exec=false、auth_exec=true。
+
+-- 3) 残留检查（应均为 0）与演示家庭 #11 原样
+SELECT count(*) AS s4_users_left FROM public.users WHERE id LIKE 'wx:s4-%';
+SELECT id, name, owner_id, invite_code, deleted_at FROM public.families WHERE id = 11;
+```
+
+> **验收状态（2026-12-21）**：🟨 **迁移与测试 SQL 已落盘，尚未部署到云数据库、未实测**。本会话无该应用的云数据库写权限（`application ... does not belong to caller`），故 5 条迁移 + 1 组事务测试待主控在有权限环境执行；前端纯函数单测（`recommend` / `order-ui`）与 WXML/WXSS 编译已本地通过，详见 `docs/S4_点单与汇总_验收记录.md`。**不虚构运行结果。**

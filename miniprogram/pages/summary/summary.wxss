@@ -1,0 +1,101 @@
+/* S4 点单汇总样式 */
+.summary-page .page-hero {
+  padding-bottom: 12rpx;
+}
+
+.tabs {
+  display: flex;
+  margin: 8rpx 0 24rpx;
+  padding: 6rpx;
+  border-radius: 16rpx;
+  background: #f0e9e0;
+}
+
+.tab {
+  flex: 1;
+  padding: 16rpx 0;
+  border-radius: 12rpx;
+  color: #6b6f76;
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tab-on {
+  background: #ffffff;
+  color: #c8502a;
+  box-shadow: 0 2rpx 10rpx rgba(31, 35, 41, 0.06);
+}
+
+.dish-block {
+  padding: 20rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.dish-block:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.dish-total {
+  margin-left: 12rpx;
+  color: #c8502a;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.allergy {
+  color: #b8431f;
+  font-weight: 600;
+}
+
+.orderer-line,
+.person-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  line-height: 1.5;
+}
+
+.muted-inline {
+  margin-left: 12rpx;
+  color: #8a8f96;
+  font-size: 24rpx;
+}
+
+.allergy-inline {
+  margin-left: 12rpx;
+  color: #b8431f;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.dish-ops {
+  margin-top: 14rpx;
+}
+
+.person-block {
+  padding: 20rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.person-block:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.person-block .badge {
+  margin-left: 12rpx;
+}
+
+.disclaimer {
+  margin-top: 24rpx;
+  background: #f6f1ea;
+  color: #6b6f76;
+}
+
+.summary-page .footer-zone {
+  margin-top: 32rpx;
+}

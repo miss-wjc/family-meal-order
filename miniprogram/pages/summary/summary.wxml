@@ -1,0 +1,82 @@
+<view class="page summary-page">
+  <view wx:if="{{missing}}" class="state-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">无法打开汇总</view>
+    <view class="state-desc">缺少聚餐参数，请从聚餐详情重新进入</view>
+  </view>
+
+  <view wx:elif="{{loading}}" class="state-card">
+    <view class="spinner"></view>
+    <view class="state-desc">正在加载汇总…</view>
+  </view>
+
+  <view wx:elif="{{error}}" class="state-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">{{errorTitle}}</view>
+    <view class="state-desc">{{errorText}}</view>
+    <button class="btn-primary state-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <view class="page-hero">
+      <text class="eyebrow">点单汇总</text>
+      <text class="page-title">共 {{stats.dishCount}} 道 · {{stats.totalQty}} 份 · {{stats.personCount}} 人已点</text>
+      <text wx:if="{{recommendCount !== null}}" class="page-desc">按 {{peopleCount}} 人推荐 {{recommendCount}} 道，供做饭和采购参考</text>
+    </view>
+
+    <!-- 空态 -->
+    <view wx:if="{{stats.dishCount === 0}}" class="state-card">
+      <view class="state-title">还没有人点单</view>
+      <view class="state-desc">去点菜页挑几道，家人就能看到汇总了</view>
+      <button class="btn-primary state-btn" bindtap="onGoPick">去点菜</button>
+    </view>
+
+    <block wx:else>
+      <!-- 切换 -->
+      <view class="tabs">
+        <view class="tab {{tab === 'dish' ? 'tab-on' : ''}}" data-tab="dish" bindtap="onTab">按菜品</view>
+        <view class="tab {{tab === 'person' ? 'tab-on' : ''}}" data-tab="person" bindtap="onTab">按人员</view>
+      </view>
+
+      <!-- 按菜 -->
+      <view wx:if="{{tab === 'dish'}}" class="card">
+        <view wx:for="{{summary.byDish}}" wx:for-item="dish" wx:key="dishId" class="dish-block">
+          <view class="row-title">
+            <text class="row-title-text">{{dish.name}}</text>
+            <text class="dish-total">{{dish.totalQty}} 份</text>
+          </view>
+          <view wx:if="{{dish.dietaryTags.length > 0}}" class="row-sub allergy">忌口：{{dish.dietaryTags.join('、')}}</view>
+          <view wx:for="{{dish.orderers}}" wx:for-item="o" wx:key="userId" class="orderer-line">
+            <text>{{o.nickname}}{{o.leftText ? '（' + o.leftText + '）' : ''}} · {{o.quantity}} 份</text>
+            <text wx:if="{{o.remark}}" class="muted-inline">备注：{{o.remark}}</text>
+            <text wx:if="{{o.dietaryNote}}" class="allergy-inline">忌口：{{o.dietaryNote}}</text>
+          </view>
+          <view class="dish-ops">
+            <button class="btn-sm btn-sm-ghost" data-dish-id="{{dish.dishId}}" bindtap="onSteps">看步骤</button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 按人 -->
+      <view wx:else class="card">
+        <view wx:for="{{summary.byPerson}}" wx:for-item="p" wx:key="userId" class="person-block">
+          <view class="row-title">
+            <text class="row-title-text">{{p.nickname}}</text>
+            <text wx:if="{{p.leftText}}" class="badge badge-default">{{p.leftText}}</text>
+          </view>
+          <view wx:for="{{p.items}}" wx:for-item="it" wx:key="dishId" class="person-item">
+            <text>{{it.name}} ×{{it.quantity}}</text>
+            <text wx:if="{{it.remark}}" class="muted-inline">备注：{{it.remark}}</text>
+            <text wx:if="{{it.dietaryNote}}" class="allergy-inline">忌口：{{it.dietaryNote}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="notice-bar disclaimer">{{disclaimer}}</view>
+
+      <view class="footer-zone">
+        <button class="btn-secondary" bindtap="onShopping">采购清单</button>
+      </view>
+    </block>
+  </block>
+</view>

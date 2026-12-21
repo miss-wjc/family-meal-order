@@ -1,0 +1,60 @@
+/* S4 我的点单样式 */
+.mine-page .page-hero {
+  padding-bottom: 8rpx;
+}
+
+.order-row {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.order-row:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.order-row:last-child {
+  padding-bottom: 0;
+}
+
+.order-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.order-qty {
+  margin-left: 12rpx;
+  color: #c8502a;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.allergy {
+  color: #b8431f;
+  font-weight: 600;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 4rpx;
+}
+
+.chip {
+  margin: 0 12rpx 12rpx 0;
+  padding: 10rpx 22rpx;
+  border: 2rpx solid #e6ded3;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #4e5359;
+  font-size: 24rpx;
+}
+
+.chip-on {
+  border-color: #c8502a;
+  background: #fbe9e2;
+  color: #b8431f;
+  font-weight: 600;
+}

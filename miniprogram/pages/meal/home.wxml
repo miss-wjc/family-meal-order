@@ -124,6 +124,19 @@
       <text class="muted-text mt16" wx:if="{{meal.menuLocked}}">已点单，菜单已锁定：已有菜冻结，仅可新增新菜。</text>
     </view>
 
+    <!-- 点单与汇总（S4） -->
+    <view class="card mt24">
+      <view class="section-head">
+        <text class="section-title">点单</text>
+      </view>
+      <text class="card-sub">全家看同一份菜单，每人点自己的；做饭和采购的人看合并汇总。</text>
+      <view class="btn-row mt24">
+        <button class="btn-primary btn-grow" bindtap="onGoPick">{{meal.status === 'open' ? '去点菜' : '查看菜单（只读）'}}</button>
+        <button class="btn-secondary btn-grow" bindtap="onGoMine">我的点单</button>
+      </view>
+      <button class="btn-secondary mt16" bindtap="onGoSummary">点单汇总</button>
+    </view>
+
     <view class="footer-zone">
       <button class="btn-danger" wx:if="{{flags.canDelete}}" bindtap="onDeleteMeal" disabled="{{acting}}">删除聚餐</button>
       <button class="btn-secondary mt16" bindtap="onGoFamily">返回家庭主页</button>

@@ -153,6 +153,18 @@ Page({
     wx.navigateTo({ url: '/pages/meal/menu?mealId=' + this.data.mealId });
   },
 
+  onGoPick() {
+    wx.navigateTo({ url: '/pages/order/pick?mealId=' + this.data.mealId });
+  },
+
+  onGoMine() {
+    wx.navigateTo({ url: '/pages/order/mine?mealId=' + this.data.mealId });
+  },
+
+  onGoSummary() {
+    wx.navigateTo({ url: '/pages/summary/summary?mealId=' + this.data.mealId });
+  },
+
   onCloseMeal() {
     if (this.data.acting) return;
     wx.showModal({

@@ -740,3 +740,41 @@ button.btn-sm {
 button.btn-link {
   width: auto;
 }
+
+/* ===== S4 执行态 token（大字号 / 128rpx 触摸目标 / 一步一屏），供 S6 厨房模式与采购执行态复用 =====
+   只追加新类，不改上方配置态既有类。 */
+.touch-target-lg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 128rpx;
+  min-height: 128rpx;
+}
+
+.text-lg {
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.text-xl {
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.step-screen {
+  box-sizing: border-box;
+  min-height: 60vh;
+  padding: 32rpx;
+}
+
+.chip-static {
+  display: inline-block;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: #f6f1ea;
+  color: #4e5359;
+  font-size: 24rpx;
+}

@@ -1,0 +1,120 @@
+<view class="page pick-page">
+  <!-- 缺失参数 -->
+  <view wx:if="{{missing}}" class="state-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">无法打开点菜页</view>
+    <view class="state-desc">缺少聚餐参数，请从聚餐详情重新进入</view>
+    <button class="btn-primary state-btn" bindtap="onBack">返回</button>
+  </view>
+
+  <!-- 加载态 -->
+  <view wx:elif="{{loading}}" class="state-card">
+    <view class="spinner"></view>
+    <view class="state-desc">正在加载菜单…</view>
+  </view>
+
+  <!-- 错误态 -->
+  <view wx:elif="{{error}}" class="state-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">{{errorTitle}}</view>
+    <view class="state-desc">{{errorText}}</view>
+    <button wx:if="{{errorRetryable !== false}}" class="btn-primary state-btn" bindtap="onRetry">重试</button>
+    <button class="btn-link state-link" bindtap="onBack">返回</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部状态条 -->
+    <view class="pick-head">
+      <view class="page-title">{{mealTitle || '去点菜'}}</view>
+      <view wx:if="{{showEnded}}" class="notice-bar ended-bar">点单已结束，仅可查看与放大图片。</view>
+      <view wx:elif="{{menuLocked}}" class="notice-bar">菜单已锁定（首单后不可同步旧菜，仍可继续点单）</view>
+    </view>
+
+    <!-- 左锚点 + 右菜品滚动 -->
+    <view class="pick-body">
+      <scroll-view class="cat-rail" scroll-y>
+        <view
+          wx:for="{{groups}}"
+          wx:for-item="group"
+          wx:key="category"
+          class="cat-item {{activeCategory === group.category ? 'cat-active' : ''}}"
+          data-category="{{group.category}}"
+          bindtap="onCategoryTap"
+        >{{group.category}}</view>
+      </scroll-view>
+
+      <scroll-view
+        class="dish-rail"
+        scroll-y
+        scroll-into-view="{{'cat-' + activeCategory}}"
+        scroll-with-animation
+      >
+        <view wx:for="{{groups}}" wx:for-item="group" wx:key="category">
+          <view class="cat-head" id="{{'cat-' + group.category}}">{{group.category}}</view>
+          <view
+            wx:for="{{group.items}}"
+            wx:for-item="item"
+            wx:key="dishId"
+            class="dish-row"
+          >
+            <!-- 缩略图（只读放大，不放写控件） -->
+            <view class="thumb" data-idx="{{item.idx}}" bindtap="onPreviewImage">
+              <image
+                wx:if="{{item.imageDisplayUrl && !item.imageFailed}}"
+                class="thumb-img"
+                src="{{item.imageDisplayUrl}}"
+                mode="aspectFill"
+                binderror="onImageError"
+                data-idx="{{item.idx}}"
+              />
+              <view wx:else class="thumb-ph">{{item.name}}</view>
+            </view>
+
+            <!-- 文字三块 -->
+            <view class="dish-info">
+              <view class="dish-name">{{item.name}}</view>
+              <view class="dish-second">{{item.standardText}}</view>
+              <view wx:if="{{item.dietaryTags.length > 0}}" class="dish-allergy">
+                含 {{item.dietaryTags.join('、')}}
+              </view>
+            </view>
+
+            <!-- 步进器（只读态隐藏） -->
+            <view wx:if="{{showStepper}}" class="stepper">
+              <block wx:if="{{item.quantity > 0}}">
+                <view
+                  class="step-btn {{acting && actingKey === item.key ? 'step-disabled' : ''}}"
+                  data-idx="{{item.idx}}" data-delta="-1" bindtap="onChangeQty"
+                >－</view>
+                <text class="step-num">{{item.quantity}}</text>
+                <view
+                  class="step-btn step-plus {{acting && actingKey === item.key ? 'step-disabled' : ''}}"
+                  data-idx="{{item.idx}}" data-delta="1" bindtap="onChangeQty"
+                >＋</view>
+              </block>
+              <view
+                wx:else
+                class="step-btn step-plus {{acting && actingKey === item.key ? 'step-disabled' : ''}}"
+                data-idx="{{item.idx}}" data-delta="1" bindtap="onChangeQty"
+              >＋</view>
+            </view>
+          </view>
+        </view>
+        <view class="rail-end">菜单到底了</view>
+      </scroll-view>
+    </view>
+
+    <!-- 底部条 -->
+    <view class="bottom-bar">
+      <view class="bottom-main">
+        <view class="bottom-count">{{bottomText}}</view>
+        <view wx:if="{{recommendCount !== null}}" class="bottom-reco">
+          <text>推荐 {{recommendCount}} 道</text>
+          <text wx:if="{{recommendText}}" class="reco-hint">· {{recommendText}}</text>
+        </view>
+      </view>
+      <button class="btn-sm btn-sm-primary" bindtap="onGoMine">我的点单</button>
+      <button class="btn-sm btn-sm-ghost" bindtap="onGoSummary">汇总</button>
+    </view>
+  </block>
+</view>

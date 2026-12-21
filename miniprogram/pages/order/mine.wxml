@@ -1,0 +1,96 @@
+<view class="page mine-page">
+  <view wx:if="{{missing}}" class="state-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">无法打开我的点单</view>
+    <view class="state-desc">缺少聚餐参数，请从聚餐详情重新进入</view>
+  </view>
+
+  <view wx:elif="{{loading}}" class="state-card">
+    <view class="spinner"></view>
+    <view class="state-desc">正在加载…</view>
+  </view>
+
+  <view wx:elif="{{error}}" class="state-card">
+    <view class="state-icon">!</view>
+    <view class="state-title">{{errorTitle}}</view>
+    <view class="state-desc">{{errorText}}</view>
+    <button class="btn-primary state-btn" bindtap="onRetry">重试</button>
+  </view>
+
+  <block wx:else>
+    <view class="page-hero">
+      <text class="eyebrow">我的点单</text>
+      <text class="page-title">共 {{items.length}} 道 · {{totalQty}} 份</text>
+      <text class="page-desc">你的点单会合并进全家的点单汇总，做饭和采购的人都能看到。</text>
+      <view wx:if="{{readOnly}}" class="notice-bar">点单已结束，仅可查看。</view>
+    </view>
+
+    <view wx:if="{{items.length === 0}}" class="state-card">
+      <view class="state-title">你还没有点菜</view>
+      <view class="state-desc">去选菜页挑几道爱吃的吧</view>
+    </view>
+
+    <view wx:else class="card">
+      <view
+        wx:for="{{items}}"
+        wx:key="dishId"
+        class="order-row"
+      >
+        <view class="order-main">
+          <view class="row-title"><text class="row-title-text">{{item.name}}</text><text class="order-qty">×{{item.quantity}}</text></view>
+          <view wx:if="{{item.remark}}" class="row-sub">备注：{{item.remark}}</view>
+          <view wx:if="{{item.dietaryNote}}" class="row-sub allergy">忌口：{{item.dietaryNote}}</view>
+        </view>
+        <view wx:if="{{!readOnly}}" class="row-actions">
+          <button class="btn-sm btn-sm-ghost" data-idx="{{index}}" bindtap="onEdit">编辑</button>
+          <button class="btn-sm btn-sm-danger" data-idx="{{index}}" bindtap="onDelete">删除</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 编辑弹层：备注 + 忌口 chips -->
+    <view wx:if="{{editing}}" class="consent-mask">
+      <view class="consent-sheet">
+        <view class="title-md">编辑「{{editName}}」</view>
+        <view class="field">
+          <text class="field-label">备注（≤200 字）</text>
+          <textarea
+            class="field-textarea"
+            maxlength="200"
+            placeholder="例如：少油、不要葱"
+            value="{{editRemark}}"
+            bindinput="onRemarkInput"
+          />
+        </view>
+        <view class="field">
+          <text class="field-label">忌口 / 过敏（可多选）</text>
+          <view class="chip-grid">
+            <view
+              wx:for="{{presets}}"
+              wx:for-item="tag"
+              wx:key="*this"
+              class="chip {{editDietary.indexOf(tag) >= 0 ? 'chip-on' : ''}}"
+              data-tag="{{tag}}"
+              bindtap="onTogglePreset"
+            >{{tag}}</view>
+          </view>
+          <input
+            class="field-input mt16"
+            maxlength="50"
+            placeholder="自定义忌口（选填）"
+            value="{{editCustom}}"
+            bindinput="onCustomInput"
+          />
+        </view>
+        <view class="member-ops">
+          <button class="btn-sm btn-sm-ghost" bindtap="onCancelEdit">取消</button>
+          <button class="btn-sm btn-sm-primary" loading="{{acting}}" disabled="{{acting}}" bindtap="onSaveEdit">保存</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="footer-zone">
+      <button class="btn-primary" bindtap="onDone">完成</button>
+    </view>
+  </block>
+</view>

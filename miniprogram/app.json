@@ -13,6 +13,11 @@
     "pages/meal/home",
     "pages/meal/menu",
     "pages/meal/dish-picker",
+    "pages/order/pick",
+    "pages/order/mine",
+    "pages/summary/summary",
+    "pages/shopping/shopping",
+    "pages/kitchen/kitchen",
     "pages/join/join",
     "pages/privacy/privacy"
   ],
