@@ -4,6 +4,6 @@
   "private": true,
   "description": "家庭聚餐点单微信小程序（原生）",
   "dependencies": {
-    "@tencent-ai/workbuddy-cloud-sdk": "dev"
+    "@tencent-ai/workbuddy-cloud-sdk": "0.1.4-dev.7a7e653.202612091055"
   }
 }
