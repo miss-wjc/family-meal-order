@@ -153,6 +153,8 @@ ORDER BY p.proname;
 ## S3 菜单快照与锁定（`s3_*`，新增 4 RPC + ACL）
 
 > 接口唯一依据：`docs/S3_菜单快照与锁定_接口契约_v1.0.md`（冻结 v1.0）。本目录追加 S3 的 **4 个 RPC 迁移**、**1 个函数级 ACL** 与 **5 组 SQL 事务级测试**；不改表结构、不改 RLS、不改 S1/S2 既有函数（含 `get_meal_detail`/`submit_order`/`generate_shopping_list`）；`public` 函数总数 39 → **43**。首单锁菜单由既有 `submit_order` 实现，S3 不改。
+>
+> **验收状态（2026-12-21，tag `v0.1.0-s3`）**：主控独立实跑 5 组测试全 PASS（`S3_CORE_PASS`/`S3_LOCK_PASS`/`S3_PERM_PASS`/`S3_SNAPSHOT_PASS`/`S3_VALIDATE_PASS`，事务回滚净增 0）；只读核对函数 43、4 RPC 属性与 ACL 正确、表 11 / RLS 策略 9 未变、演示家庭 #11 原样。证据见 `docs/S3_菜单快照与锁定_验收记录.md`（在旧工作区 `0cc4f92` 基线实跑，S3 代码产物与本工作区 hash 一致，结论对等有效）。
 
 ### S3 应用顺序（云数据库，`migrate` 模式，逐条单语句）
 
