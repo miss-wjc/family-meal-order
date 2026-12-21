@@ -147,7 +147,7 @@ git push -u origin main
 打开 `miniprogram/utils/cloud-config.js`，确认：
 
 ```js
-cloudRunEnv: 'prod-diguw0mtnaac044da',        // 云托管环境 ID（控制台「环境」可见）
+cloudRunEnv: 'prod-d1guwt0mtaac044da',        // 云托管环境 ID（控制台「环境」可见）
 cloudRunService: 'content-check-relay',        // 云托管服务名
 contentCheckEndpoint: 'https://<公网域名>/check-image',  // 公网兜底，保留
 ```
