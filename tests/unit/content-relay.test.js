@@ -207,3 +207,39 @@ test('T10-RELAY-007 缺少微信凭据且非 mock → 500 RELAY_NOT_CONFIGURED',
     assert.equal(res.body.code, 'RELAY_NOT_CONFIGURED');
   });
 });
+
+test('T10-RELAY-008 换取 access_token 失败（如 40125 无效 secret）→ 502 且透出 errcode', async () => {
+  const logs = [];
+  const fetchImpl = async (url) => {
+    if (url.indexOf('/cgi-bin/token') >= 0) {
+      return fakeJson({ errcode: 40125, errmsg: 'invalid appsecret' });
+    }
+    throw new Error('img_sec_check should not be called');
+  };
+  await withServer({ fetchImpl, logger: { error() { logs.push(Array.from(arguments).join(' ')); } } }, async (baseUrl) => {
+    const res = await postCheck(baseUrl, VALID_BODY);
+    assert.equal(res.status, 502);
+    assert.equal(res.body.code, 'WECHAT_API_ERROR');
+    assert.equal(res.body.errcode, 40125);
+  });
+  assert.ok(logs.some((line) => line.indexOf('WX_TOKEN_FAILED') >= 0 && line.indexOf('40125') >= 0), '日志应包含 errcode 40125');
+});
+
+test('T10-RELAY-009 网络层失败（fetch reject）→ 502 且日志带 cause', async () => {
+  const logs = [];
+  const fetchImpl = async (url) => {
+    if (url.indexOf('/cgi-bin/token') >= 0) {
+      const err = new TypeError('fetch failed');
+      err.cause = { code: 'ENOTFOUND' };
+      throw err;
+    }
+    throw new Error('unexpected');
+  };
+  await withServer({ fetchImpl, logger: { error() { logs.push(Array.from(arguments).join(' ')); } } }, async (baseUrl) => {
+    const res = await postCheck(baseUrl, VALID_BODY);
+    assert.equal(res.status, 502);
+    assert.equal(res.body.code, 'WECHAT_API_ERROR');
+    assert.equal(res.body.errcode, null);
+  });
+  assert.ok(logs.some((line) => line.indexOf('fetch failed') >= 0 && line.indexOf('ENOTFOUND') >= 0), '日志应包含 cause ENOTFOUND');
+});

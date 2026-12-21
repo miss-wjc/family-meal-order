@@ -56,6 +56,7 @@ function createAccessTokenProvider({ appid, secret, fetchImpl, now }) {
     if (!data || !data.access_token) {
       const err = new Error('WX_TOKEN_FAILED');
       err.errcode = data && data.errcode;
+      err.errmsg = data && data.errmsg;
       throw err;
     }
     const expiresIn = Number(data.expires_in) || 7200;
@@ -218,10 +219,20 @@ function createRelayHandler(options) {
         result = await callImgSecCheck(token, buffer, contentType, ext);
       }
     } catch (error) {
+      // 诊断信息：token 失败会带 errcode/errmsg；fetch 网络失败看 cause.code（如 ENOTFOUND/ECONNRESET）。
+      const errcode = error && error.errcode !== undefined ? Number(error.errcode) : null;
+      const errmsg = (error && error.errmsg) || '';
+      const cause = error && error.cause ? String(error.cause.code || error.cause.message || error.cause) : '';
       if (logger && typeof logger.error === 'function') {
-        logger.error('[content-check-relay] upstream error:', error && error.message);
+        logger.error(
+          '[content-check-relay] upstream error:',
+          (error && error.message) || 'UNKNOWN',
+          'errcode=' + (errcode === null ? '-' : errcode),
+          'errmsg=' + (errmsg || '-'),
+          'cause=' + (cause || '-')
+        );
       }
-      sendJson(res, 502, { safe: false, code: 'WECHAT_API_ERROR' });
+      sendJson(res, 502, { safe: false, code: 'WECHAT_API_ERROR', errcode });
       return;
     }
 
