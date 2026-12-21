@@ -4,7 +4,7 @@
 >
 > 目标：把零依赖 Node.js 中转服务部署到**微信云托管**，拿到公网 HTTPS 域名；再把整个项目代码发布到 **GitHub**。
 >
-> 阅读前提：你已有小程序 AppID（`wx8bf6454572e6bffa`）与 AppSecret；AppSecret **只填在云托管控制台环境变量，禁止写进代码或聊天记录**。
+> 阅读前提：你已有小程序 AppID（`wxf37a2696788d5b07`）与 AppSecret；AppSecret **只填在云托管控制台环境变量，禁止写进代码或聊天记录**。
 
 ---
 
@@ -102,7 +102,7 @@ git push -u origin main
 
 | 变量名 | 值 | 说明 |
 |---|---|---|
-| `WX_APPID` | `wx8bf6454572e6bffa` | 小程序 AppID |
+| `WX_APPID` | `wxf37a2696788d5b07` | 小程序 AppID |
 | `WX_APPSECRET` | 你的 AppSecret | **只在控制台填，绝不进代码/聊天** |
 | `RELAY_TOKEN` | 自定义一串随机字符串（可选） | 简单校验头；填了就要在小程序端 `contentCheckToken` 填一样的值 |
 | `PORT` | `80` | 通常平台会注入，显式填更稳妥 |
@@ -131,7 +131,7 @@ git push -u origin main
    contentCheckEndpoint: 'https://<你的公网域名>/check-image',
    ```
    如启用了 `RELAY_TOKEN`，同时把 `contentCheckToken` 填成相同值。
-2. 微信公众平台（AppID `wx8bf6454572e6bffa`）→ 开发管理 → 开发设置 → **服务器域名**：
+2. 微信公众平台（AppID `wxf37a2696788d5b07`）→ 开发管理 → 开发设置 → **服务器域名**：
    - 把云托管公网域名加入 **request 合法域名**；
    - 把 `https://mp-api.app.workbuddy.host` 也加入（WorkBuddy 云服务接口，若尚未加）。
 3. 真机 / 体验版实测：

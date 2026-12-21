@@ -23,7 +23,7 @@
 
 | 变量 | 必填 | 说明 |
 |---|---|---|
-| `WX_APPID` | 生产必填 | 小程序 AppID（当前 `wx8bf6454572e6bffa`） |
+| `WX_APPID` | 生产必填 | 小程序 AppID（当前 `wxf37a2696788d5b07`） |
 | `WX_APPSECRET` | 生产必填 | 小程序 AppSecret（**只配在服务端环境变量，禁止写入代码库/聊天记录/前端**） |
 | `RELAY_TOKEN` | 可选 | 简单校验头；配置后客户端需在 `cloud-config.contentCheckToken` 填相同值，请求带 `x-relay-token` |
 | `PORT` / `HOST` | 可选 | 默认 `8787` / `0.0.0.0` |
@@ -53,7 +53,7 @@ PORT=8787 node server/content-check-relay/server.js
 部署后：
 
 1. 在 `miniprogram/utils/cloud-config.js` 填写 `contentCheckEndpoint: 'https://<你的域名>/check-image'`（如启用 `RELAY_TOKEN` 同时填 `contentCheckToken`）。
-2. 在微信公众平台（AppID `wx8bf6454572e6bffa`）把中转域名加入 **request 合法域名**（`https://mp-api.app.workbuddy.host` 也需加入）。
+2. 在微信公众平台（AppID `wxf37a2696788d5b07`）把中转域名加入 **request 合法域名**（`https://mp-api.app.workbuddy.host` 也需加入）。
 3. 真机 / 体验版实测：正常图片上传成功；违规图片被拒且云存储无对象、`dishes.image_url` 未写入。
 
 ## 5. 已知边界

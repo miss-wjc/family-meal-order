@@ -17,7 +17,7 @@
 | # | 步骤 | 执行方式 | 预期证据 |
 |---|---|---|---|
 | 0 | 单测基线 | `bash scripts/run-unit-tests.sh` | exit 0；93/82/0/11 与基线一致 |
-| 1 | 登录 | 模拟器打开 `pages/index/index`，微信登录（AppID `wx8bf6454572e6bffa`） | `analytics_events` 有 `login`（`user_id = wx:oXb...`）；截图 `smoke_01_login.jpg`；console 无 error |
+| 1 | 登录 | 模拟器打开 `pages/index/index`，微信登录（AppID `wxf37a2696788d5b07`） | `analytics_events` 有 `login`（`user_id = wx:oXb...`）；截图 `smoke_01_login.jpg`；console 无 error |
 | 2 | 建家庭 | 首页 → 创建家庭，填名 `S2冒烟-<日期>` | `families` 新增 1 行、`family_members` owner 1 行；`family_create` 落库；截图 |
 | 3 | 邀成员 | 家庭主页 → 重置/复制邀请码 | `preview_family_invite` 返回邀请码；`join_family` 用 **SQL 临时第二用户**或真实第二号加入（如实标注方式） |
 | 4 | 建聚餐 | 家庭主页 → 创建聚餐（open） | `meals` 新增 1 行（status=open, menu_locked=false）；`meal_create` 落库；截图 |

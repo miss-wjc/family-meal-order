@@ -1,8 +1,10 @@
 # Vercel 部署 F-52 图片内容安全中转（绕开测试号限制）
 
-> 背景：当前小程序 AppID `wx8bf6454572e6bffa` 是测试号/托管 AppID，没有 MP 后台、无法绑定手机号，
-> 因此**微信云托管开通被 `-601009` 卡住**。本方案改用 Vercel 部署同一个中转服务——
-> **不用换 AppID、不用重新绑定 WorkBuddy、openid 不变、现有数据不丢**。
+> 背景：早期用测试号/托管 AppID 时，微信云托管开通被 `-601009`（未绑定手机号）卡住，
+> 于是准备了本方案作为绕行路径——把同一个中转服务部署到 Vercel。
+> 现已注册正式小程序 `wxf37a2696788d5b07`，**微信云托管可直接开通（推荐，国内访问更稳）**。
+> 本方案保留为备选：当 Vercel 域名在国内访问不稳，或云托管账号受限时，可随时切回此方案。
+> 无论哪种方案，中转逻辑完全一致，仅环境变量 `WX_APPID` 需与当前小程序一致。
 >
 > 前置：代码已推送到 GitHub 仓库 `https://github.com/miss-wjc/family-meal-order`（含 `api/` 与 `vercel.json`）。
 > AppSecret 只在 Vercel 环境变量里配置，**绝不写进代码/聊天记录**。
@@ -35,7 +37,7 @@
 
 | 变量名 | 值 | 说明 |
 |---|---|---|
-| `WX_APPID` | `wx8bf6454572e6bffa` | 小程序 AppID |
+| `WX_APPID` | `wxf37a2696788d5b07` | 小程序 AppID |
 | `WX_APPSECRET` | 你的 AppSecret | **只在 Vercel 填，绝不进代码/聊天** |
 | `RELAY_TOKEN` | 自定义随机串（可选） | 简单校验头；填了小程序端 `contentCheckToken` 要填一样的值 |
 

@@ -18,7 +18,7 @@
 | 头像上传 | 🟨 通道已就绪（同上 `utils/storage.js`），F-01 使用微信官方头像昵称填写能力，头像文件上传非 P0 必需；如需上传可复用同一工具 |
 | 小程序骨架 | ✅ `miniprogram/` 基于内置模板 `workbuddy-native-basic@1.0.0`，9 个文件 sha256 与 manifest 全部一致（展开过程见下） |
 | 微信开发者工具 | ✅ 已接通：`D:\微信web开发者工具`（v2.02.2612010），服务端口开（22818），已登录，skill v0.3.16；模拟器验证隐私弹窗 / 同意 / 拒绝 / 登录失败态 / 登录成功 / 会话恢复 / 昵称保存 |
-| 小程序 AppID | ✅ 已完成绑定：**`wx8bf6454572e6bffa`**（绑定流程于 23:21 自动写入 `miniprogram/project.config.json`；早前按用户提供写入的 `wx7f4cf718beb0cea0` 已被替换，以工程当前值为准）；projectname `family-meal-order`，本地 `urlCheck:false`；真机/体验版前需配置 request 合法域名 `https://mp-api.app.workbuddy.host` |
+| 小程序 AppID | ✅ 当前正式小程序：**`wxf37a2696788d5b07`**（2026-12-21 用户新注册正式小程序，已写入 `miniprogram/project.config.json`；历史依次为 `wx7f4cf718beb0cea0` → 测试号 `wx8bf6454572e6bffa`，均以工程当前值为准）；projectname `family-meal-order`，本地 `urlCheck:false`；真机/体验版前需配置 request 合法域名 `https://mp-api.app.workbuddy.host`；换正式 AppID 后需在 WorkBuddy 应用卡重新「绑定已有小程序」并重新登录建档 |
 | 版本基线 | ✅ git 已初始化，`a0eb768` + tag `v0.1.0-baseline`；**D1 完成：tag `v0.1.0-d1`；S1 完成：tag `v0.1.0-s1`**（已忽略 node_modules / miniprogram_npm / project.private.config.json / .workbuddy） |
 | 规则与图片单测 | ✅ `miniprogram/utils/rules/`（30 项）+ `tests/unit/{image-rules,content-relay,dish-validate,step-validate}.test.js`：`node --test tests/unit/*.test.js` → **93 tests / 82 pass / 0 fail / 11 todo**（todo 为服务端越权 10 条 + 并发 1 条，已在 SQL 事务测试中覆盖对应断言） |
 | 测试 / 上线方案 | ✅ 已出：`docs/测试保障方案_v1.0.md`、`docs/上线发布方案_v1.1_体验版优先.md` |
