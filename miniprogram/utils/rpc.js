@@ -57,6 +57,9 @@ const KNOWN_CODES = [
   'INVALID_STEP_IMAGE',
   'INVALID_VERSION',
   'VERSION_CONFLICT',
+  // S3 菜单快照与锁定（契约 v1.0；由主控统一维护，其他 AI 不改本文件）
+  'MENU_LOCKED',
+  'DISH_NOT_IN_MENU',
 ];
 
 const MESSAGES = {
@@ -110,6 +113,9 @@ const MESSAGES = {
   INVALID_STEP_IMAGE: '步骤图片地址最多 500 个字',
   INVALID_VERSION: '数据版本缺失，请刷新后重试',
   VERSION_CONFLICT: '内容已被更新，请刷新查看最新',
+  // S3 菜单快照与锁定
+  MENU_LOCKED: '已点单，菜单已锁定，仅可新增新菜',
+  DISH_NOT_IN_MENU: '这道菜不在本餐菜单中，请刷新后重试',
   UNKNOWN: '网络不太好，请重试',
 };
 

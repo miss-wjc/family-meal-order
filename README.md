@@ -89,7 +89,7 @@
 
 ## 怎么继续
 
-1. **下一阶段 S3（菜单快照与锁定，F-22/F-23）**：S2 已完成并通过独立验收（证据见 `docs/S2_菜品库与步骤_验收记录.md` 与 `docs/S2_L2_交接与补验记录.md`），先按用户确认决定是否打 `v0.1.0-s2`；S3 需另发冻结契约后按同一分工协议派发 L1 数据层（`add_meal_dish`/`remove_meal_dish`/`sync_meal_dish_snapshot`）+ 菜单 UI；F-52 真实官方检测待部署中转联调；跨账号 `shared/` 签名读与真机大图压缩待体验版前补验。
+1. **当前阶段 S3（菜单快照与锁定，F-22/F-23，已开工）**：S2 已完成并打 tag `v0.1.0-s2`；E-02 派生待办 T1/T2/T3/T4/T6 已完成，T5 已收口（核心 #2 待正式 AppID/体验版成员环境补验，见 `docs/跨账号签名复验记录.md`）。S3 已发布冻结契约 `docs/S3_菜单快照与锁定_接口契约_v1.0.md`（4 个 RPC + 2 页面），按同一分工协议并行派发 L1 数据层（`add_meal_dish`/`remove_meal_dish`/`sync_meal_dish_snapshot`/`list_meal_menu`）+ L2 菜单 UI；主控已完成共享改动（路由/错误码/聚餐主页入口）。F-52 真实官方检测待部署中转联调；真机大图压缩待体验版前补验。
 2. **真机 / 体验版域名**：微信公众平台 → 开发管理 → 开发设置 → 服务器域名，把 `https://mp-api.app.workbuddy.host`（以及 F-52 部署后的中转域名）加入 request 合法域名（开发者工具本地用 `urlCheck:false`，仅在模拟器有效）。
 3. **F-52 中转部署（待用户/主控）**：按 `server/content-check-relay/README.md` 公网部署（`WX_APPID`/`WX_APPSECRET` 仅服务端环境变量）→ 回填 `miniprogram/utils/cloud-config.js` 的 `contentCheckEndpoint`（可选 `contentCheckToken` 对应 `RELAY_TOKEN`）→ 合法域名 → 真机/体验版实测官方检测通过与拒绝。
 4. **读文档**：`docs/S1_家庭与聚餐_验收记录.md`（S1 RPC/权限/验证）、`docs/D1_数据层与权限映射.md`（表/RLS/RPC、25 行权限对照）与 `docs/项目指令定稿_v1.0.md`。

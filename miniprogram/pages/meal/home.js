@@ -149,6 +149,10 @@ Page({
     wx.navigateTo({ url: '/pages/meal/edit?mealId=' + this.data.mealId });
   },
 
+  onGoMenu() {
+    wx.navigateTo({ url: '/pages/meal/menu?mealId=' + this.data.mealId });
+  },
+
   onCloseMeal() {
     if (this.data.acting) return;
     wx.showModal({

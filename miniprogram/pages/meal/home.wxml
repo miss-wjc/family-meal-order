@@ -114,12 +114,14 @@
       </view>
     </view>
 
-    <!-- 本餐菜单（S3 开放） -->
+    <!-- 本餐菜单（S3） -->
     <view class="card mt24">
       <view class="section-head">
         <text class="section-title">本餐菜单</text>
+        <button class="link-btn" bindtap="onGoMenu">管理菜单</button>
       </view>
-      <view class="empty-tip">还没有选菜。从家庭菜品库选菜加入菜单、点单与汇总将在下一阶段开放。</view>
+      <text class="card-sub">从家庭菜品库选菜加入本餐菜单，查看每道菜的步骤快照与已点份数。</text>
+      <text class="muted-text mt16" wx:if="{{meal.menuLocked}}">已点单，菜单已锁定：已有菜冻结，仅可新增新菜。</text>
     </view>
 
     <view class="footer-zone">

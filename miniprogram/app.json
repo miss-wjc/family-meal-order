@@ -11,6 +11,8 @@
     "pages/meal/create",
     "pages/meal/edit",
     "pages/meal/home",
+    "pages/meal/menu",
+    "pages/meal/dish-picker",
     "pages/join/join",
     "pages/privacy/privacy"
   ],
