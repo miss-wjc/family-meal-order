@@ -1,0 +1,133 @@
+<view class="page">
+  <!-- 缺少聚餐参数 -->
+  <view class="state-card" wx:if="{{missing}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">缺少聚餐参数</text>
+    <text class="state-desc">请从聚餐主页点击「管理菜单」进入，或返回后重新选择聚餐。</text>
+    <button class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+    <button class="btn-link state-link" bindtap="onBack">返回上一页</button>
+  </view>
+
+  <!-- 首次加载 -->
+  <view class="state-card" wx:elif="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载菜单…</text>
+  </view>
+
+  <!-- 非成员 / 无权限 / 聚餐不存在 -->
+  <view class="state-card" wx:elif="{{denied}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onBack">返回上一页</button>
+  </view>
+
+  <!-- 加载失败 -->
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onBack">返回上一页</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部标题 + Owner 新增入口 -->
+    <view class="page-hero">
+      <text class="eyebrow">FAMILY MEAL</text>
+      <view class="hero-row">
+        <text class="page-title">本餐菜单</text>
+        <button wx:if="{{canAdd}}" class="btn-sm btn-sm-primary hero-add" bindtap="onGoAdd">＋ 添加菜品</button>
+      </view>
+      <text class="page-desc">共 {{items.length}} 道菜 · 已点 {{totalOrdered}} 份<text wx:if="{{menuLocked}}"> · 菜单已锁定</text></text>
+    </view>
+
+    <!-- 首单后冻结提示：仅可新增新菜 -->
+    <view class="notice-bar" wx:if="{{showLockNotice}}">已点单，菜单已锁定，仅可新增新菜；已有菜品不可移出或同步。</view>
+
+    <!-- 只读成员提示 -->
+    <view class="notice-bar notice-readonly" wx:elif="{{readOnly}}">仅聚餐发起人或家庭 Owner 可管理菜单，你可以查看全部菜品与步骤快照。</view>
+
+    <!-- 空菜单 -->
+    <view class="state-card" wx:if="{{items.length === 0}}">
+      <text class="state-icon">菜</text>
+      <text class="state-title">菜单还没有菜品</text>
+      <text class="state-desc">发起人可以从家庭菜品库挑选菜品加入本餐菜单。</text>
+      <button wx:if="{{canAdd}}" class="btn-primary state-btn" bindtap="onGoAdd">添加菜品</button>
+    </view>
+
+    <!-- 菜单列表 -->
+    <view class="card list-card mt24" wx:elif="{{items.length > 0}}">
+      <view class="menu-item" wx:for="{{items}}" wx:for-index="i" wx:key="mealDishId">
+        <!-- 缩略图 + 菜名/分类/标签/份数 -->
+        <view class="menu-head">
+          <view class="dish-thumb-wrap">
+            <image
+              wx:if="{{item.imageDisplayUrl && !item.imageFailed}}"
+              class="dish-thumb"
+              src="{{item.imageDisplayUrl}}"
+              mode="aspectFill"
+              lazy-load="true"
+              data-idx="{{i}}"
+              binderror="onImageError"
+            />
+            <view wx:else class="dish-thumb dish-thumb-placeholder"><text>{{item.initial}}</text></view>
+          </view>
+          <view class="row-main">
+            <view class="row-title">
+              <text class="row-title-text">{{item.name}}</text>
+              <text class="badge badge-default">{{item.category || '未分类'}}</text>
+            </view>
+            <view class="badge-row" wx:if="{{item.tags.length > 0 || item.dietaryTags.length > 0}}">
+              <text class="badge badge-tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+              <text class="badge badge-allergen" wx:for="{{item.dietaryTags}}" wx:for-item="tag" wx:key="*this">忌 {{tag}}</text>
+            </view>
+            <text class="row-sub">标准 {{item.standardServings}} 份 · 已点 {{item.orderedQty}} 份</text>
+          </view>
+        </view>
+
+        <!-- 步骤入口（只读展开快照） -->
+        <view class="steps-entry" data-idx="{{i}}" bindtap="onToggleSteps" hover-class="steps-entry-hover">
+          <text class="steps-entry-text">{{item.expanded ? '收起步骤' : '查看步骤'}}（{{item.stepCount}} 步 · 快照）</text>
+          <text class="steps-arrow">{{item.expanded ? '▴' : '▾'}}</text>
+        </view>
+        <view class="steps-panel" wx:if="{{item.expanded}}">
+          <view wx:if="{{item.stepCount === 0}}" class="empty-tip">这道菜暂无步骤快照</view>
+          <view wx:else class="step-list">
+            <view class="step-item" wx:for="{{item.steps}}" wx:for-item="step" wx:key="key">
+              <view class="step-no"><text>{{step.no}}</text></view>
+              <view class="step-main">
+                <text class="step-text">{{step.text}}</text>
+                <view class="step-meta" wx:if="{{step.durationText || step.tip}}">
+                  <text class="step-duration" wx:if="{{step.durationText}}">{{step.durationText}}</text>
+                  <text class="step-tip" wx:if="{{step.tip}}">小贴士：{{step.tip}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- Owner 操作：仅 open 且未锁单可见；锁单后整段隐藏 -->
+        <view class="menu-ops" wx:if="{{canEditItems}}">
+          <button
+            class="btn-sm btn-sm-ghost"
+            data-dish-id="{{item.dishId}}"
+            data-name="{{item.name}}"
+            bindtap="onSync"
+            disabled="{{acting}}"
+          >同步最新</button>
+          <button
+            class="btn-sm btn-sm-danger"
+            data-dish-id="{{item.dishId}}"
+            data-name="{{item.name}}"
+            bindtap="onRemove"
+            disabled="{{acting}}"
+          >移出</button>
+        </view>
+      </view>
+    </view>
+
+    <text class="muted-text readonly-hint" wx:if="{{readOnly}}">菜单内容为下单时的快照，菜品库后续修改不会影响已加入的菜品。</text>
+  </block>
+</view>

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "聚餐菜单",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "usingComponents": {}
+}

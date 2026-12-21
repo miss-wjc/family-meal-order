@@ -1,0 +1,199 @@
+/* P-10 聚餐菜单管理：仅本页专属样式，通用类（page/state-card/card/badge/btn 系列/step 系列/muted-text 等）复用 app.wxss */
+
+.hero-add {
+  flex: none;
+  margin-left: 16rpx;
+}
+
+.notice-readonly {
+  background: #eef1f5;
+  color: #5b6270;
+}
+
+/* 菜单卡片列表 */
+.list-card {
+  padding: 8rpx 28rpx;
+}
+
+.menu-item {
+  padding: 24rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.menu-item:first-child {
+  border-top: none;
+}
+
+.menu-item:last-child {
+  padding-bottom: 0;
+}
+
+.menu-head {
+  display: flex;
+  align-items: flex-start;
+}
+
+.dish-thumb-wrap {
+  flex: none;
+  width: 100rpx;
+  height: 100rpx;
+}
+
+.dish-thumb {
+  display: block;
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 20rpx;
+  background: #f6e8df;
+}
+
+.dish-thumb-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6e8df;
+  color: #c8502a;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 2rpx;
+}
+
+.badge-tag {
+  margin-top: 6rpx;
+  margin-right: 8rpx;
+  background: #f6f1ea;
+  color: #5b5148;
+}
+
+.badge-allergen {
+  margin-top: 6rpx;
+  margin-right: 8rpx;
+  background: #fde8e4;
+  color: #b83a1f;
+}
+
+/* 步骤入口（只读展开） */
+.steps-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+  margin-left: 120rpx;
+  padding: 12rpx 16rpx;
+  border-radius: 12rpx;
+  background: #faf7f2;
+}
+
+.steps-entry-hover {
+  background: #f6e8df;
+}
+
+.steps-entry-text {
+  color: #8a4b1f;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.steps-arrow {
+  color: #c8502a;
+  font-size: 24rpx;
+}
+
+.steps-panel {
+  margin-left: 120rpx;
+  padding: 8rpx 16rpx 16rpx;
+}
+
+.step-list {
+  margin-top: 4rpx;
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 16rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.step-item:first-child {
+  padding-top: 8rpx;
+  border-top: none;
+}
+
+.step-no {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  margin-top: 4rpx;
+  border-radius: 50%;
+  background: #c8502a;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.step-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 14rpx;
+}
+
+.step-text {
+  display: block;
+  color: #1f2329;
+  font-size: 26rpx;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.step-meta {
+  margin-top: 8rpx;
+}
+
+.step-duration {
+  display: inline-block;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  background: #f6f1ea;
+  color: #8a4b1f;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.step-tip {
+  display: block;
+  margin-top: 8rpx;
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: #faf7f2;
+  color: #6b6f76;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+/* Owner 操作 */
+.menu-ops {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12rpx;
+  margin-left: 120rpx;
+}
+
+.menu-ops .btn-sm + .btn-sm {
+  margin-left: 12rpx;
+}
+
+.readonly-hint {
+  margin-top: 32rpx;
+  text-align: center;
+}

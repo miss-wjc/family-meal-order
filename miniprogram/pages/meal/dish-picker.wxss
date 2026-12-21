@@ -1,0 +1,186 @@
+/* P-11 菜品选择：仅本页专属样式，通用类复用 app.wxss */
+
+.hero-count {
+  flex: none;
+  margin-left: 16rpx;
+}
+
+.notice-readonly {
+  background: #eef1f5;
+  color: #5b6270;
+}
+
+/* 搜索 + 分类 chips */
+.filter-card {
+  padding: 24rpx;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 76rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.search-clear {
+  flex: none;
+  min-height: 68rpx;
+  margin-left: 12rpx;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8rpx;
+}
+
+.chip {
+  margin: 12rpx 12rpx 0 0;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f6f1ea;
+  color: #4e5359;
+  font-size: 24rpx;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chip-active {
+  background: #c8502a;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* 列表加载中 */
+.list-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64rpx 32rpx;
+}
+
+.list-state-text {
+  margin-top: 16rpx;
+  color: #6b6f76;
+  font-size: 26rpx;
+}
+
+/* 菜品卡片列表 */
+.list-card {
+  padding: 8rpx 32rpx;
+}
+
+.dish-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-top: 2rpx solid #f2ece4;
+}
+
+.dish-item:first-child {
+  border-top: none;
+}
+
+.dish-hover {
+  background: #faf3ee;
+}
+
+/* 已在菜单：置灰不可重复添加 */
+.dish-item-inmenu {
+  opacity: 0.5;
+}
+
+.dish-thumb-wrap {
+  flex: none;
+  width: 96rpx;
+  height: 96rpx;
+}
+
+.dish-thumb {
+  display: block;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 20rpx;
+  background: #f6e8df;
+}
+
+.dish-thumb-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6e8df;
+  color: #c8502a;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 2rpx;
+}
+
+.badge-tag {
+  margin-top: 6rpx;
+  margin-right: 8rpx;
+  background: #f6f1ea;
+  color: #5b5148;
+}
+
+.badge-allergen {
+  margin-top: 6rpx;
+  margin-right: 8rpx;
+  background: #fde8e4;
+  color: #b83a1f;
+}
+
+.inmenu-tag {
+  flex: none;
+  margin-left: 10rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  background: #eef0f3;
+  color: #5b6270;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.add-tag {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52rpx;
+  height: 52rpx;
+  margin-left: 10rpx;
+  border-radius: 50%;
+  background: #c8502a;
+  color: #ffffff;
+  font-size: 36rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.add-tag-disabled {
+  background: #eef0f3;
+  color: #a8abb0;
+}
+
+/* 分页底部 */
+.list-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24rpx;
+}
+
+.list-end {
+  text-align: center;
+}

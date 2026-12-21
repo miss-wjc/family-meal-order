@@ -1,0 +1,151 @@
+<view class="page">
+  <!-- 缺少聚餐参数 -->
+  <view class="state-card" wx:if="{{missing}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">缺少聚餐参数</text>
+    <text class="state-desc">请从聚餐菜单页点击「添加菜品」进入。</text>
+    <button class="btn-primary state-btn" bindtap="onGoHome">回首页</button>
+    <button class="btn-link state-link" bindtap="onBack">返回菜单</button>
+  </view>
+
+  <!-- 首次加载 -->
+  <view class="state-card" wx:elif="{{loading}}">
+    <view class="spinner"></view>
+    <text class="state-title">正在加载菜品库…</text>
+  </view>
+
+  <!-- 非成员 / 无管理权限 / 聚餐不存在 -->
+  <view class="state-card" wx:elif="{{denied}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onBack">返回菜单</button>
+    <button class="btn-link state-link" bindtap="onGoHome">回首页</button>
+  </view>
+
+  <!-- 加载失败 -->
+  <view class="state-card" wx:elif="{{error}}">
+    <text class="state-icon">!</text>
+    <text class="state-title">{{errorTitle}}</text>
+    <text class="state-desc">{{errorText}}</text>
+    <button class="btn-primary state-btn" bindtap="onRetry">重新加载</button>
+    <button class="btn-link state-link" bindtap="onBack">返回菜单</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部 -->
+    <view class="page-hero">
+      <text class="eyebrow">ADD TO MENU</text>
+      <view class="hero-row">
+        <text class="page-title">添加菜品</text>
+        <text class="badge badge-default hero-count">菜单 {{existingCount}} 道</text>
+      </view>
+      <text class="page-desc">从家庭菜品库勾选加入本餐菜单，已加入的菜不可重复添加。</text>
+    </view>
+
+    <!-- 首单后冻结态提示：仍可加新菜 -->
+    <view class="notice-bar" wx:if="{{menuLocked}}">菜单已锁定，仍可添加尚未加入的新菜；已在菜单中的菜保持快照不变。</view>
+
+    <!-- 只读成员（正常从菜单入口进入不会到这里，防御性提示） -->
+    <view class="notice-bar notice-readonly" wx:elif="{{!canManage}}">仅聚餐发起人或家庭 Owner 可添加菜品，你可以查看但不能勾选。</view>
+
+    <!-- 空库 / 筛选无结果 -->
+    <view class="state-card" wx:if="{{items.length === 0}}">
+      <block wx:if="{{activeCategory || query}}">
+        <text class="state-icon">?</text>
+        <text class="state-title">没有找到菜品</text>
+        <text class="state-desc">换个关键词或分类试试，也可以清除筛选查看全部菜品。</text>
+        <button class="btn-primary state-btn" bindtap="onClearFilters">清除筛选</button>
+      </block>
+      <block wx:else>
+        <text class="state-icon">菜</text>
+        <text class="state-title">菜品库还没有菜品</text>
+        <text class="state-desc">请先到家庭菜品库添加菜品，再回来挑选加入菜单。</text>
+        <button class="btn-primary state-btn" bindtap="onBack">返回菜单</button>
+      </block>
+    </view>
+
+    <block wx:else>
+      <!-- 搜索 + 分类 chips -->
+      <view class="card filter-card mt24">
+        <view class="search-row">
+          <input
+            class="field-input search-input"
+            value="{{keyword}}"
+            placeholder="搜索菜品名称"
+            placeholder-class="field-placeholder"
+            confirm-type="search"
+            bindinput="onSearchInput"
+            bindconfirm="onSearchConfirm"
+          />
+          <button wx:if="{{keyword}}" class="btn-sm btn-sm-ghost search-clear" bindtap="onClearSearch">清除</button>
+        </view>
+        <view class="chips">
+          <view class="chip {{activeCategory === '' ? 'chip-active' : ''}}" data-name="" bindtap="onCategoryTap">全部 {{allCount}}</view>
+          <view
+            class="chip {{activeCategory === item.name ? 'chip-active' : ''}}"
+            wx:for="{{categories}}"
+            wx:key="name"
+            data-name="{{item.name}}"
+            bindtap="onCategoryTap"
+          >{{item.name}} {{item.count}}</view>
+        </view>
+      </view>
+
+      <!-- 列表加载中 -->
+      <view class="card list-state mt24" wx:if="{{listLoading}}">
+        <view class="spinner"></view>
+        <text class="list-state-text">正在加载菜品…</text>
+      </view>
+
+      <!-- 菜品列表 -->
+      <view class="card list-card mt24" wx:elif="{{items.length > 0}}">
+        <view
+          class="dish-item {{item.inMenu ? 'dish-item-inmenu' : ''}}"
+          wx:for="{{items}}"
+          wx:key="dishId"
+          data-index="{{index}}"
+          bindtap="onAddDish"
+          hover-class="{{item.inMenu || !canManage ? '' : 'dish-hover'}}"
+        >
+          <view class="dish-thumb-wrap">
+            <image
+              wx:if="{{item.imageDisplayUrl && !item.imageFailed}}"
+              class="dish-thumb"
+              src="{{item.imageDisplayUrl}}"
+              mode="aspectFill"
+              lazy-load="true"
+              data-index="{{index}}"
+              binderror="onImageError"
+            />
+            <view wx:else class="dish-thumb dish-thumb-placeholder"><text>{{item.initial}}</text></view>
+          </view>
+          <view class="row-main">
+            <view class="row-title">
+              <text class="row-title-text">{{item.name}}</text>
+              <text class="badge badge-default">{{item.category || '未分类'}}</text>
+            </view>
+            <view class="badge-row" wx:if="{{item.tags.length > 0 || item.dietaryTags.length > 0}}">
+              <text class="badge badge-tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+              <text class="badge badge-allergen" wx:for="{{item.dietaryTags}}" wx:for-item="tag" wx:key="*this">忌 {{tag}}</text>
+            </view>
+            <text class="row-sub">标准 {{item.standardServings}} 份 · {{item.stepCount > 0 ? item.stepCount + ' 步' : '暂无步骤'}}</text>
+          </view>
+          <text wx:if="{{item.inMenu}}" class="inmenu-tag">已在菜单</text>
+          <text wx:else class="add-tag {{canManage ? '' : 'add-tag-disabled'}}">＋</text>
+        </view>
+      </view>
+
+      <!-- 分页底部 -->
+      <view class="list-footer" wx:if="{{!listLoading && items.length > 0}}">
+        <button
+          wx:if="{{hasMore}}"
+          class="btn-secondary"
+          bindtap="onLoadMoreTap"
+          disabled="{{loadingMore}}"
+        >{{loadingMore ? '加载中…' : '加载更多'}}</button>
+        <text wx:else class="muted-text list-end">没有更多了 · 已显示 {{items.length}} 道菜</text>
+      </view>
+    </block>
+  </block>
+</view>

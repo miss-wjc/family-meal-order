@@ -147,3 +147,71 @@ ORDER BY p.proname;
 - 不修改 `public.dishes` 表结构、约束、索引、RLS 策略；不修改 S1 的 34 个函数；不新增 helper 函数（`public` 函数总数保持 39）。
 - 测试只在事务内写入临时数据并回滚；**不对任何既有业务数据做 DELETE/UPDATE**（测试内对 `family_members.removed_at` 的更新仅作用于本事务新建的临时成员行）。
 - 若库中同时存在其他车道/模拟器写入的数据（例如 `analytics_events` 增长、其他验证家庭），与本目录测试无关；核对本车道净增请以 `wx:s2-*` 用户、`S2*` 邀请码家庭、`dishes` 归属为准。
+
+---
+
+## S3 菜单快照与锁定（`s3_*`，新增 4 RPC + ACL）
+
+> 接口唯一依据：`docs/S3_菜单快照与锁定_接口契约_v1.0.md`（冻结 v1.0）。本目录追加 S3 的 **4 个 RPC 迁移**、**1 个函数级 ACL** 与 **5 组 SQL 事务级测试**；不改表结构、不改 RLS、不改 S1/S2 既有函数（含 `get_meal_detail`/`submit_order`/`generate_shopping_list`）；`public` 函数总数 39 → **43**。首单锁菜单由既有 `submit_order` 实现，S3 不改。
+
+### S3 应用顺序（云数据库，`migrate` 模式，逐条单语句）
+
+1. 依次执行 4 个函数迁移（每个文件一条 `CREATE OR REPLACE FUNCTION`）：
+   1. `db/migrations/s3_01_add_meal_dish.sql`
+   2. `db/migrations/s3_02_remove_meal_dish.sql`
+   3. `db/migrations/s3_03_sync_meal_dish_snapshot.sql`
+   4. `db/migrations/s3_04_list_meal_menu.sql`
+2. 执行一次 `NOTIFY pgrst, 'reload schema';`（单独一次调用）。
+3. 执行 ACL 迁移（一条 DO 块）：`db/migrations/s3_05_acl.sql` —— 4 个完整签名 `REVOKE ALL ... FROM PUBLIC, anon;` + `GRANT EXECUTE ... TO authenticated;`。
+4. 再执行一次 `NOTIFY pgrst, 'reload schema';`（单独一次调用）。
+5. 逐条跑 5 组测试（整文件作 `sql`，`mode=migrate`）。
+6. 只读核对（见 S3 核对 SQL）：函数总数 43、4 函数 `prosecdef/search_path/ACL`、表/RLS 未变、测试用户/家庭净增 0、演示家庭 #11 原样。
+
+### S3 函数清单（4 个，均 `LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp'`，返回 `jsonb`）
+
+| 函数（完整签名） | 权限（开头 `uid := auth.uid()` 判空 → `UNAUTHENTICATED`） | 职责与关键语义 |
+|---|---|---|
+| `public.add_meal_dish(p_meal_id bigint, p_dish_id bigint)` | 被本餐移除 `REMOVED`；非（聚餐 owner 或家庭 owner）`FORBIDDEN`；`status<>'open'` → `MEAL_LOCKED`；菜品查无/软删/跨家庭 → `DISH_NOT_FOUND`/`DISH_DELETED`/`FAMILY_MISMATCH` | 从 `dishes` 当前值生成快照写 `meal_dishes.snapshot`（§2.1 全字段，`imageUrl` 存 path、空值归一 `""`、`dishVersion=dishes.version`）；`dish_version=version`、`snapshot_at=now()`、`enabled=true`、`sort_order=最大+1`（重新启用保留原值）。幂等：已启用行直接返回不重写快照（首单后旧菜冻结）；软移除行重新启用刷新快照。返回 `{ok,mealId,dishId,enabled,sortOrder,menuLocked,snapshot}`。 |
+| `public.remove_meal_dish(p_meal_id bigint, p_dish_id bigint)` | 同上；`menu_locked=true` → `MENU_LOCKED`；菜不在启用菜单 → `DISH_NOT_IN_MENU` | 软移除：`enabled=false`，保留行与快照（不物理删，避免历史订单/采购引用丢失）。返回 `{ok,mealId,dishId,enabled:false,menuLocked}`。 |
+| `public.sync_meal_dish_snapshot(p_meal_id bigint, p_dish_id bigint)` | 同上；`menu_locked=true` → `MENU_LOCKED`；菜不在启用菜单 `DISH_NOT_IN_MENU`；菜品库查无/软删 `DISH_NOT_FOUND`/`DISH_DELETED` | 按 §2.1 全量重写 `snapshot`/`dish_version`/`snapshot_at=now()`；不动 `enabled`/`sort_order`/`orders`。返回 `{ok,mealId,dishId,dishVersion,snapshotAt,snapshot}`。 |
+| `public.list_meal_menu(p_meal_id bigint)` | `can_view_meal(p_meal_id)` 否则 `FORBIDDEN` | 读 `meal_dishes WHERE enabled=true ORDER BY sort_order,id`；快照直接取 `meal_dishes.snapshot`（**不读 dishes 实时值**）；每项附 `orderedQty=COALESCE(SUM(orders.quantity),0)`（全体成员合计）。`canManage=(owner 或家庭 owner) AND status='open'`。返回 `{ok,mealId,menuLocked,status,canManage,items[...]}`；`snapshotAt` 为 UTC ISO 毫秒 `Z` 串。 |
+
+错误码仅用契约 §四：`MENU_LOCKED`/`DISH_NOT_IN_MENU`/`FAMILY_MISMATCH` + 既有 `UNAUTHENTICATED`/`MEAL_NOT_FOUND`/`MEAL_DELETED`/`MEAL_LOCKED`/`FORBIDDEN`/`REMOVED`/`NOT_MEAL_MEMBER`/`DISH_NOT_FOUND`/`DISH_DELETED`，不新增其他码。
+
+### S3 测试清单（5 组，通过判据同 S2：`400 / DATABASE_P0001` 且 message 以 PASS 字样开头）
+
+| 文件 | 通过标记 | 覆盖要点 |
+|---|---|---|
+| `tests/s3_core_test.sql` | `S3_CORE_PASS` | owner 加菜（全字段/极简空值归一）→ 聚合读含快照/排序/`orderedQty`/`canManage`/`snapshotAt` 格式 → 库改字段+步骤后同步刷新全字段与版本 → 软移除（行保留、快照在）→ 重新加入（刷新快照、保留 sort_order、enabled=true）。 |
+| `tests/s3_lock_test.sql` | `S3_LOCK_PASS` | 首单前加两菜 → `submit_order` 置 `menu_locked=true` → 旧菜同步/移出均 `MENU_LOCKED` → 新菜仍可加入（即时快照）→ 库改旧菜后幂等加入旧菜不重写快照。 |
+| `tests/s3_perm_test.sql` | `S3_PERM_PASS` | 未登录 4 函数 `UNAUTHENTICATED`；普通成员写 `FORBIDDEN` 但可读（`canManage=false`）；路人读/写 `FORBIDDEN`；被餐移除者写 `REMOVED`；越权后库不变；`closed` 状态写 `MEAL_LOCKED`。 |
+| `tests/s3_snapshot_test.sql` | `S3_SNAPSHOT_PASS` | 库改全字段+步骤后旧快照不变（不读实时值）→ 同步后全字段刷新且 `dish_version` 更新→ 软删菜品不影响已快照菜单读、软删后同步 `DISH_DELETED`。 |
+| `tests/s3_validate_test.sql` | `S3_VALIDATE_PASS` | 不存在 `DISH_NOT_FOUND`/软删 `DISH_DELETED`/跨家庭 `FAMILY_MISMATCH`；重复加入幂等（库改后快照不重写、行仍 1）；`orderedQty` 多用户点单 + 同人改单 upsert 聚合（1+3=4）。 |
+
+测试自带临时用户 `wx:s3-*`、家庭邀请码 `S3??????`、聚餐邀请码 8 位，仅本事务可见；结尾 `RAISE EXCEPTION 'S3_*_PASS'` 回滚，测后**库净增 0 行**，不读写演示家庭 #11。
+
+### S3 核对 SQL（只读，`mode = "read"`）
+
+```sql
+-- 1) public 函数总数（应为 43）与非 definer 列表（仍仅 gen_invite_code）
+SELECT count(*) AS public_fn_count FROM pg_proc WHERE pronamespace = 'public'::regnamespace;
+SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND NOT prosecdef;
+
+-- 2) 4 个 S3 函数属性 + ACL
+SELECT p.proname,
+       pg_get_function_identity_arguments(p.oid) AS args,
+       p.prosecdef,
+       p.proconfig,
+       has_function_privilege('anon', p.oid, 'EXECUTE')          AS anon_exec,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth_exec,
+       EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a WHERE a.grantee = 0) AS public_grant
+FROM pg_proc p
+WHERE p.pronamespace = 'public'::regnamespace
+  AND p.proname IN ('add_meal_dish','remove_meal_dish','sync_meal_dish_snapshot','list_meal_menu')
+ORDER BY p.proname;
+-- 期望：每行 prosecdef=true、proconfig=["search_path=public, pg_temp"]、anon_exec=false、auth_exec=true、public_grant=false。
+
+-- 3) 残留检查（应均为 0）与演示家庭 #11 原样
+SELECT count(*) AS s3_users_left FROM public.users WHERE id LIKE 'wx:s3-%';
+SELECT id, name, owner_id, invite_code, deleted_at FROM public.families WHERE id = 11;
+```
