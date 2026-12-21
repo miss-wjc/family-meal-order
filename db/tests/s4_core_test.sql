@@ -28,8 +28,8 @@ BEGIN
   INSERT INTO public.users (id, nickname) VALUES
     (v_owner, 'S4发起'), (v_member, 'S4成员'), (v_outsider, 'S4路人'), (v_nofam, 'S4无家');
   INSERT INTO public.families (name, owner_id, invite_code) VALUES
-    ('S4家庭', v_owner, 'S4FAM001'), ('S4别家', v_outsider, 'S4FAM002')
-  RETURNING id INTO v_fam;
+    ('S4家庭', v_owner, 'S4FAM001'), ('S4别家', v_outsider, 'S4FAM002');
+  SELECT id INTO v_fam FROM public.families WHERE invite_code = 'S4FAM001';
   SELECT id INTO v_fam2 FROM public.families WHERE owner_id = v_outsider;
   INSERT INTO public.family_members (family_id, user_id, role) VALUES
     (v_fam, v_owner, 'owner'), (v_fam, v_member, 'member'), (v_fam2, v_outsider, 'owner');
@@ -200,7 +200,7 @@ BEGIN
   BEGIN
     PERFORM public.list_order_summary(v_m_open);
     RAISE EXCEPTION 'S4_CORE_FAIL: anon 读未拒绝';
-  EXCEPTION WHEN raise_exception THEN
+  EXCEPTION WHEN OTHERS THEN
     IF SQLERRM LIKE 'S4_CORE_FAIL%' THEN RAISE; END IF;
     IF SQLERRM <> 'UNAUTHENTICATED' AND SQLERRM NOT LIKE 'permission denied%' THEN
       RAISE EXCEPTION 'S4_CORE_FAIL: anon 应拒绝 got=%', SQLERRM;

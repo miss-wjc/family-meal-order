@@ -5,7 +5,8 @@
  */
 const publicConfig = {
   endpoint: 'https://mp-api.app.workbuddy.host',
-  publishableKey: 'wbpk_e8Y1cNYFIW2bMmazzX7PAl_Y0diz2fl1j2RSz7YOiLjR9EegXCeTCGM',
+  // 新应用 wbapp_puMEsbiCA4kHG3E9E0gGhE（2026-12-21 重建，旧环境数据已迁移）。
+  publishableKey: 'wbpk_puMEsbiCA4kHG3E9E0gGhE_sJsSS67AnfdbGGxGBk89ciTqSQLjVZbP',
   // F-52 图片内容安全中转（微信云托管，2026-12-21 部署）。
   // 第三方托管模式下无法在 MP 后台配 request 合法域名，因此优先走云托管私有链路 callContainer（免配域名）。
   // cloudRunEnv/cloudRunService 同时填写时走私有链路；否则回退到 contentCheckEndpoint 公网直连。

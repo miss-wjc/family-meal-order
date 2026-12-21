@@ -220,7 +220,7 @@ SELECT id, name, owner_id, invite_code, deleted_at FROM public.families WHERE id
 
 ---
 
-## S4 点单与汇总（迁移已落盘，**待云端部署与实测**）
+## S4 点单与汇总（新应用已部署 + SQL 测试通过；端到端待实测）
 
 > 接口唯一依据：`docs/S4_点单与汇总_接口契约_v1.0.md`（冻结 v1.0）。本目录追加 S4 的 **4 个 RPC 迁移**、**1 个函数级 ACL** 与 **1 组 SQL 事务级测试**；不改表结构、不改 RLS、不改 S1/S2/S3 既有函数（含 `submit_order`/`generate_shopping_list`/`list_meal_menu`）；`public` 函数总数 43 → **47**。首单锁菜单仍由既有 `submit_order` 实现，S4 不改。
 > 复用既有 `submit_order`（点单 upsert）与 `list_meal_menu`（菜单+orderedQty）；新增 `get_dish_cook_counts`（做过次数只读）、`delete_my_order`（删自己单）、`remove_member_order`（Owner 删他人单，F-34）、`list_order_summary`（按菜/按人汇总只读，含 `viewer`）。
@@ -269,4 +269,76 @@ SELECT count(*) AS s4_users_left FROM public.users WHERE id LIKE 'wx:s4-%';
 SELECT id, name, owner_id, invite_code, deleted_at FROM public.families WHERE id = 11;
 ```
 
-> **验收状态（2026-12-21）**：🟨 **迁移与测试 SQL 已落盘，尚未部署到云数据库、未实测**。本会话无该应用的云数据库写权限（`application ... does not belong to caller`），故 5 条迁移 + 1 组事务测试待主控在有权限环境执行；前端纯函数单测（`recommend` / `order-ui`）与 WXML/WXSS 编译已本地通过，详见 `docs/S4_点单与汇总_验收记录.md`。**不虚构运行结果。**
+> **验收状态（2026-12-21）**：🟨 **新应用 `wbapp_puMEsbiCA4kHG3E9E0gGhE` 已部署并完成 SQL 实测**。`s4_01`~`s4_05` 全成功；`s4_core_test.sql` 返回 `S4_CORE_PASS`，回滚后 `users=3 / families=2 / meals=1 / orders=0 / dishes=0`、`wx:s4-%` 净增 0、演示家庭 #11 原样；函数总数 47。前端纯函数单测与 WXML/WXSS 编译此前已本地通过。剩余模拟器端到端 / 双账号合并 / 首单锁菜单 / closed 只读待实测，详见 `docs/S4_点单与汇总_验收记录.md` 与 `docs/云端重建_执行记录.md`。**不虚构未执行的端到端结论。**
+
+---
+
+## S5 采购清单（迁移已落盘，**待云端部署与实测**）
+
+> 接口唯一依据：`docs/S5_采购清单_接口契约_v1.0.md`（冻结 v1.0）。本目录追加 S5 的 **4 个 RPC 迁移**、**1 个函数级 ACL** 与 **1 组 SQL 事务级测试**；不改表结构、不改 RLS、不改 S1~S4 既有函数（含 `generate_shopping_list` / `submit_order` / `list_order_summary`）；`public` 函数总数 47 → **51**。生成/重生成复用既有 `generate_shopping_list`（S5 不改）；折算口径与保护语义沿用既有实现，分类只是前端展示维度。
+
+### S5 文件清单
+```text
+db/migrations/
+├─ s5_01_get_shopping_list.sql        # 只读：清单项 + status/menuLocked/viewer/stats/hasOrders/pendingUpdate
+├─ s5_02_update_shopping_item.sql     # 勾选/取消（F-37）；改量/改单位（F-38，edited=true）
+├─ s5_03_add_manual_item.sql          # 手动新增（F-39，source='manual'，不参与折算）
+├─ s5_04_delete_shopping_item.sql     # 删除（F-38）：手填物理删 / 系统项软删 deleted=true
+└─ s5_05_acl.sql                      # 函数级 ACL：anon 无、authenticated EXECUTE
+db/tests/
+└─ s5_core_test.sql                   # 事务回滚测试，结尾 RAISE EXCEPTION 'S5_CORE_PASS'（库净增 0）
+```
+
+### S5 函数清单（4 个，均 `LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp'`，返回 `jsonb`）
+
+| 函数（完整签名） | 权限（开头 `uid := auth.uid()` 判空 → `UNAUTHENTICATED`） | 职责与关键语义 |
+|---|---|---|
+| `public.get_shopping_list(p_meal_id bigint)` | `can_view_meal` 否则 `FORBIDDEN`；`MEAL_NOT_FOUND` / `MEAL_DELETED`；被本餐移除者 `REMOVED`；已加入但不可见 `FAMILY_MISMATCH` | 采购页唯一数据源。返回 `ok, mealId, status, menuLocked, viewer{userId,isMealOwner,isFamilyOwner,isManager,canGenerate,canWrite,readOnly}, items[]（含 deleted 墓碑，含 checkedByName/checkedAt ISO）, stats{total,checked,manual,edited,deleted}, hasOrders, pendingUpdate`。`pendingUpdate` = "重生成会改变清单"：CTE 按 PRD §5.3 同口径实时折算（`g/ml` 四舍五入、`个/根/把/勺` 向上取整、"适量"不折算、同名同单位合并）并比对三类差异（会新增 / 会改量 / 会清理未受保护系统项），受保护项（manual/checked/edited/deleted）不触发。 |
+| `public.update_shopping_item(p_item_id bigint, p_checked boolean DEFAULT NULL, p_amount numeric DEFAULT NULL, p_unit text DEFAULT NULL)` | 取项 → 锁聚餐 `FOR UPDATE` → `MEAL_NOT_FOUND`/`MEAL_DELETED` → `REMOVED` → `FAMILY_MISMATCH` → `can_view_meal` 否则 `FORBIDDEN` → `archived` 则 `MEAL_ARCHIVED` → 重取项 `FOR UPDATE`（不存在或 `deleted=true` → `SHOPPING_ITEM_NOT_FOUND`） | `p_checked` 非空 → 勾选/取消（`true` 写 `checked_by=uid, checked_at=now()`；`false` 清空；不改 `edited`）。`p_unit`/`p_amount` 任一非空 → 改量：单位须枚举 `g/ml/个/根/把/勺/适量` 否则 `INVALID_SHOPPING_UNIT`；`适量` → `amount=NULL`；否则 `p_amount` 必填且 `round(...,2)` 后 `>0` 且 `<=99999999.99` 否则 `INVALID_SHOPPING_AMOUNT`；成功置 `edited=true`、`updated_by=uid`。两者均空 → `INVALID_SHOPPING_ACTION`。返回 `{ok:true, item:{id,name,amount,unit,checked,checkedBy,checkedByName,checkedAt,source,edited,deleted,updatedAt}}`。 |
+| `public.add_manual_item(p_meal_id bigint, p_name text, p_unit text, p_amount numeric DEFAULT NULL)` | 锁聚餐 `FOR UPDATE` → `MEAL_NOT_FOUND`/`MEAL_DELETED` → `REMOVED` → `FAMILY_MISMATCH` → `can_view_meal` 否则 `FORBIDDEN` → `archived` → `MEAL_ARCHIVED` | 品名 `btrim` 后 1~30 → 否则 `INVALID_SHOPPING_NAME`；单位/数量校验同 `update_shopping_item`；`INSERT shopping_items(source='manual', checked=false, edited=false, deleted=false, source_dish_ids='[]', updated_by=uid)`；不触碰 `meals.summary_version`；返回完整 item。 |
+| `public.delete_shopping_item(p_item_id bigint)` | 同 `update_shopping_item` 鉴权顺序 | `source='manual'` → 物理 `DELETE`（`mode:'physical'`）；`source='dish'` → 软删 `deleted=true, updated_by=uid`（`mode:'soft'`，墓碑保留，重生成不复活不重置）；已 `deleted=true` 再删 → `SHOPPING_ITEM_NOT_FOUND`。返回 `{ok:true, itemId, source, mode}`。 |
+
+错误码仅用契约 §3：`SHOPPING_ITEM_NOT_FOUND`、`INVALID_SHOPPING_NAME`、`INVALID_SHOPPING_UNIT`、`INVALID_SHOPPING_AMOUNT`、`INVALID_SHOPPING_ACTION` + 既有 `UNAUTHENTICATED`/`FORBIDDEN`/`FAMILY_MISMATCH`/`REMOVED`/`MEAL_NOT_FOUND`/`MEAL_DELETED`/`MEAL_ARCHIVED`/`MEAL_LOCKED`，不新增其他码。
+
+### S5 应用顺序（云数据库，`migrate` 模式，逐条单语句）
+1. `s5_01_get_shopping_list.sql`
+2. `s5_02_update_shopping_item.sql`
+3. `s5_03_add_manual_item.sql`
+4. `s5_04_delete_shopping_item.sql`
+5. `NOTIFY pgrst, 'reload schema';`（单独一次调用）
+6. `s5_05_acl.sql`
+7. `NOTIFY pgrst, 'reload schema';`（单独一次调用）
+8. 事务测试：`db/tests/s5_core_test.sql`（末尾 `S5_CORE_PASS` 触发回滚，库净增 0）
+9. 只读核对（见下）：函数总数 51、4 函数属性与 ACL 正确、表/RLS 未变、测试用户净增 0、演示家庭 #11 原样。
+
+### S5 测试清单（1 组，12 组用例）
+
+| 文件 | 通过标记 | 覆盖要点 |
+|---|---|---|
+| `tests/s5_core_test.sql` | `S5_CORE_PASS` | 初始空清单与 `pendingUpdate`；复用 `generate_shopping_list` 折算（五花肉 400g / 鸡蛋 1 / 盐 适量 / 葱 两条同名不同单位行（根 1、g 50）/ 豆腐向上取整）；勾选与取消；改量及"适量"互转（盐 5g→适量、豆腐 1→2）；参数校验（`INVALID_SHOPPING_AMOUNT`/`INVALID_SHOPPING_UNIT`/`INVALID_SHOPPING_ACTION`/`INVALID_SHOPPING_NAME`）；手动新增（纸巾 / 垃圾袋 适量 / 保鲜膜）；订单变化 `pendingUpdate=true` 且不自动改清单；显式重生成保护（manual/checked/edited/deleted 保留）；删除（系统软删不复活 / 手填物理删 / 重复删 `SHOPPING_ITEM_NOT_FOUND`）；权限（外人 `FORBIDDEN` / 未加入 / 被移除 `REMOVED`）；closed 可写不可生成；archived `MEAL_ARCHIVED`；未登录/anon；测后库净增 0。 |
+
+### S5 核对 SQL（只读，`mode = "read"`）
+```sql
+-- 1) public 函数总数（应为 51）
+SELECT count(*) AS public_fn_count FROM pg_proc WHERE pronamespace = 'public'::regnamespace;
+
+-- 2) 4 个 S5 函数属性 + ACL
+SELECT p.proname,
+       pg_get_function_identity_arguments(p.oid) AS args,
+       p.prosecdef,
+       p.proconfig,
+       has_function_privilege('anon', p.oid, 'EXECUTE')          AS anon_exec,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth_exec,
+       EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a WHERE a.grantee = 0) AS public_grant
+FROM pg_proc p
+WHERE p.pronamespace = 'public'::regnamespace
+  AND p.proname IN ('get_shopping_list','update_shopping_item','add_manual_item','delete_shopping_item')
+ORDER BY p.proname;
+-- 期望：每行 prosecdef=true、proconfig=["search_path=public, pg_temp"]、anon_exec=false、auth_exec=true、public_grant=false。
+
+-- 3) 残留检查（应均为 0）与演示家庭 #11 原样
+SELECT count(*) AS s5_users_left FROM public.users WHERE id LIKE 'wx:s5-%';
+SELECT id, name, owner_id, invite_code, deleted_at FROM public.families WHERE id = 11;
+```
+
+> **验收状态（2026-12-21）**：🟨 **迁移与测试 SQL 已落盘，尚未部署到新应用、未实测**。旧应用归属校验失败（`does not belong to caller`）的问题已通过重建新应用 `wbapp_puMEsbiCA4kHG3E9E0gGhE` 解决，当前新应用函数总数为 47（S4 已部署，S5 未部署、未到 51）；5 条 S5 迁移 + 1 组事务测试仍待执行；前端纯函数单测（`ingredient-category` 15 项 + `shopping-ui` 13 项）已本地通过（全量 161 tests / 150 pass / 0 fail / 11 todo），详见 `docs/S5_采购清单_验收记录.md`。**不虚构运行结果。**

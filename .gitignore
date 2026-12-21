@@ -20,3 +20,9 @@ miniprogram/.vscode/
 .DS_Store
 Thumbs.db
 content-check-relay-cloudrun*.zip
+
+# 旧环境导出原件与本地恢复工具（含测试账号数据，不入库）
+database.dump
+家庭聚餐点单-storage-*.zip
+.tools/
+db/export/
