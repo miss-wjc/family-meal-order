@@ -131,18 +131,39 @@ git push -u origin main
 
 ## 3. 回填小程序配置并联调
 
-1. 打开 `miniprogram/utils/cloud-config.js`，把：
-   ```js
-   contentCheckEndpoint: 'https://<你的公网域名>/check-image',
-   ```
-   如启用了 `RELAY_TOKEN`，同时把 `contentCheckToken` 填成相同值。
-2. 微信公众平台（AppID `wxf37a2696788d5b07`）→ 开发管理 → 开发设置 → **服务器域名**：
-   - 把云托管公网域名加入 **request 合法域名**；
-   - 把 `https://mp-api.app.workbuddy.host` 也加入（WorkBuddy 云服务接口，若尚未加）。
-3. 真机 / 体验版实测：
-   - 正常图片 → 上传成功，菜品 `image_url` 写入；
-   - 违规图片 → 提示更换图片，**云存储没有对象、数据库未写入**；
-   - 断网 / 中转故障 → 提示"内容安全检查失败，请稍后重试"，不上传。
+### 3.1 关键：走私有链路，不配服务器域名
+
+本项目小程序由 **WorkBuddy 第三方平台托管**，服务器域名（request 合法域名）由服务商统一管理，
+**你无法在 mp 后台自行添加云托管公网域名**。因此客户端改造为优先走 **云托管私有链路**
+`wx.cloud.callContainer`——微信内网通道，**无需配置 request 合法域名**，同时天然抗 DDoS、
+后端可直接拿到 openid。
+
+代码已支持双链路（见 `miniprogram/utils/content-check.js`）：
+- **私有链路（优先）**：`cloud-config.js` 里 `cloudRunEnv` + `cloudRunService` 同时填写时启用；
+- **公网直连（兜底）**：`wx.cloud` 不可用时自动降级到 `contentCheckEndpoint` 的 `wx.request`。
+
+### 3.2 回填配置
+
+打开 `miniprogram/utils/cloud-config.js`，确认：
+
+```js
+cloudRunEnv: 'prod-diguw0mtnaac044da',        // 云托管环境 ID（控制台「环境」可见）
+cloudRunService: 'content-check-relay',        // 云托管服务名
+contentCheckEndpoint: 'https://<公网域名>/check-image',  // 公网兜底，保留
+```
+
+- 环境 ID / 服务名在云托管控制台「环境」与「服务列表」查看，务必与部署时一致。
+- 如启用了 `RELAY_TOKEN`，把 `contentCheckToken` 填成相同值。
+- **无需**再去 MP 后台配 request 合法域名（托管模式下也配不了）。
+
+### 3.3 真机 / 体验版实测
+
+- 正常图片 → 上传成功，菜品 `image_url` 写入；
+- 违规图片 → 提示更换图片，**云存储没有对象、数据库未写入**；
+- 断网 / 中转故障 → 提示"内容安全检查失败，请稍后重试"，不上传。
+
+> 私有链路要求小程序与云托管环境已关联（同一 AppID 下开通即自动关联）。
+> 若 `wx.cloud.callContainer` 在真机报错，看云托管「运行日志」——能收到请求即链路通。
 
 至此 F-52 内容安全闭环完成。
 
@@ -154,7 +175,7 @@ git push -u origin main
 2. 云托管扫码登录 → 创建按量付费环境 → 新建服务并**开启公网访问** → 记下公网域名。
 3. 新建版本上传 `server/content-check-relay/`（Dockerfile 在根）→ 配 `WX_APPID`/`WX_APPSECRET`/`RELAY_TOKEN` → 全量发布。
 4. 浏览器测 `/health` 返回 ok。
-5. 回填 `cloud-config.js` 的 `contentCheckEndpoint` → 配 request 合法域名 → 真机测图片上传。
+5. 回填 `cloud-config.js` 的 `cloudRunEnv`/`cloudRunService`（私有链路，免配域名）→ 真机测图片上传。
 
 ---
 
@@ -164,3 +185,4 @@ git push -u origin main
 - 新增 `server/content-check-relay/.dockerignore`（排除 node_modules/测试/文档等）。
 - 已验证 `server.js` 本地 mock 模式可正常启动、`/health` 返回 `{ok:true}`。
 - 仓库已提交并保持干净，无密钥硬编码。
+- 客户端 `content-check.js` 已支持云托管私有链路（`wx.cloud.callContainer`）优先 + 公网兜底，适配第三方托管小程序无法配 request 合法域名的场景；新增 `tests/unit/content-check-client.test.js`（7 项）。
