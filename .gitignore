@@ -19,3 +19,4 @@ miniprogram/.vscode/
 *.tmp
 .DS_Store
 Thumbs.db
+content-check-relay-cloudrun*.zip
