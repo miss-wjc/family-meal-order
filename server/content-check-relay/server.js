@@ -108,10 +108,11 @@ function sendJson(res, status, body) {
 }
 
 /**
- * 创建中转 HTTP Server（不 listen，便于测试注入 fetchImpl / env）。
+ * 创建中转请求处理器 (req, res) => void。
+ * 不绑定端口，便于测试注入 fetchImpl / env，也便于 Serverless 平台（Vercel）直接复用。
  * options: { env, fetchImpl, now, logger, mock, getToken }
  */
-function createRelayServer(options) {
+function createRelayHandler(options) {
   const opts = options || {};
   const env = opts.env || process.env;
   const fetchImpl = opts.fetchImpl || globalThis.fetch;
@@ -240,7 +241,8 @@ function createRelayServer(options) {
     sendJson(res, 502, { safe: false, code: 'WECHAT_API_ERROR', errcode: errcode || null });
   }
 
-  return http.createServer((req, res) => {
+  // 返回纯请求处理器，供 createRelayServer（本地 listen）与 Vercel Serverless Function 共用。
+  return function relayHandler(req, res) {
     const url = new URL(req.url || '/', 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/health') {
       sendJson(res, 200, { ok: true, mock });
@@ -256,7 +258,15 @@ function createRelayServer(options) {
       return;
     }
     sendJson(res, 404, { safe: false, code: 'NOT_FOUND' });
-  });
+  };
+}
+
+/**
+ * 本地/传统部署：创建监听端口的 HTTP Server（不 listen，由调用方决定）。
+ * 保持对外 API 不变，供现有单测与 server.js 自启动使用。
+ */
+function createRelayServer(options) {
+  return http.createServer(createRelayHandler(options));
 }
 
 if (require.main === module) {
@@ -273,6 +283,7 @@ if (require.main === module) {
 
 module.exports = {
   createRelayServer,
+  createRelayHandler,
   createAccessTokenProvider,
   contentTypeExt,
   MAX_BODY_BYTES,
